@@ -9,6 +9,9 @@ final class FacebookUrlNormalizer
     public function normalize(string $url): string
     {
         $url = trim($url);
+        if (preg_match('~^(?:[a-z]+\.)?facebook\.com/~i', $url)) {
+            $url = 'https://'.$url;
+        }
         $parts = parse_url($url);
 
         if (strlen($url) > 2048 || ! filter_var($url, FILTER_VALIDATE_URL) || $parts === false
@@ -20,6 +23,11 @@ final class FacebookUrlNormalizer
 
         $path = trim($parts['path'] ?? '', '/');
         $query = $parts['query'] ?? '';
+
+        // The public token is case-sensitive. The indexed URL allows 255 characters.
+        if (preg_match('~^/share/([A-Za-z0-9]{1,223})/?$~D', $parts['path'] ?? '', $match)) {
+            return 'https://www.facebook.com/share/'.$match[1].'/';
+        }
 
         if (strtolower($path) === 'profile.php') {
             $ids = [];

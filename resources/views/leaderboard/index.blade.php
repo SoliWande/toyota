@@ -1,4 +1,4 @@
-<x-competition.layout title="Bảng xếp hạng cộng đồng · Toyota Veloz &amp; Hilux">
+<x-competition.layout title="Bảng xếp hạng cộng đồng · Toyota Veloz &amp; Hilux" :sticky-footer="true">
     <div class="wc-leaderboard">
         <section class="wc-container wc-lb-intro" aria-labelledby="leaderboard-heading">
             <div class="wc-lb-heading-row">

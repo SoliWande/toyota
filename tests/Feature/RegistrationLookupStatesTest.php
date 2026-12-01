@@ -217,12 +217,14 @@ class RegistrationLookupStatesTest extends TestCase
         $lookup = $this->lookup($record)->assertOk()->assertSee('data-registration-supplement', false);
         $this->assertFalse(str_contains($lookup->getContent(), $record->facebook_url), 'Lookup disclosed saved Facebook URL.');
         $payload = $this->responsePayload($record);
+        $payload['facebook_profile_url'] = 'https://m.facebook.com/share/1KD64WXaP1/?mibextid=test';
         $url = route('dealers.lookup.supplement', $record->dealer->slug);
         $this->post($url, $payload)->assertRedirect(route('dealers.lookup.supplemented', $record->dealer->slug));
         $this->get(route('dealers.lookup.supplemented', $record->dealer->slug))->assertOk()->assertSee('Đã gửi bổ sung')
             ->assertHeader('Cache-Control', 'no-store, private')->assertDontSee('48 giờ')->assertDontSee('data-lookup-progress', false);
         $this->assertTrue($record->fresh()->facebook_url === $payload['facebook_profile_url']);
         $this->assertSame('pending', $record->fresh()->status->value);
+        $this->assertSame('https://www.facebook.com/share/1KD64WXaP1/', $record->fresh()->facebook_url_normalized);
         $this->assertNull($record->fresh()->approved_facebook_identity);
         $this->post($url, array_replace($payload, ['facebook_profile_url' => 'https://facebook.com/synthetic.replay']))->assertStatus(422);
         $this->assertTrue($record->fresh()->facebook_url === $payload['facebook_profile_url']);
