@@ -6,15 +6,20 @@ export function normalizePhone(phone) {
 
 export function isPersonalFacebook(value) {
     try {
-        const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
-        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port) return false;
+        const absolute = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+        if (absolute.length > 2048 || /[^\x21-\x7e]/.test(absolute)) return false;
+        const parts = /^https?:\/\/([a-z.]+)(\/[^?#]*)?(?:[?#].*)?$/i.exec(absolute);
+        if (!parts) return false;
+        const url = new URL(absolute);
         if (!['facebook.com', 'www.facebook.com', 'm.facebook.com', 'mobile.facebook.com', 'mbasic.facebook.com', 'web.facebook.com'].includes(url.hostname.toLowerCase())) return false;
-        if (url.pathname.toLowerCase() === '/profile.php') {
+        const rawPath = parts[2] || '';
+        if (/^\/share\/[A-Za-z0-9]{1,223}\/?$/.test(rawPath)) return true;
+        const path = rawPath.replace(/^\/+|\/+$/g, '');
+        if (path.toLowerCase() === 'profile.php') {
             const ids = [...url.searchParams].filter(([key]) => key.toLowerCase() === 'id');
             return ![...url.searchParams.keys()].some((key) => key.toLowerCase().startsWith('id['))
                 && ids.length === 1 && /^[0-9]{1,30}$/.test(ids[0][1]) && /[1-9]/.test(ids[0][1]);
         }
-        const path = url.pathname.replace(/^\/|\/$/g, '');
         return /^[a-zA-Z0-9][a-zA-Z0-9.]{0,99}$/.test(path) && !['groups', 'pages', 'people', 'watch', 'reel', 'reels', 'photo', 'photos', 'videos', 'events', 'marketplace', 'gaming', 'share', 'sharer.php', 'login', 'login.php', 'l.php', 'plugins', 'settings', 'help', 'home.php', 'search', 'stories', 'profile.php'].includes(path.toLowerCase());
     } catch { return false; }
 }

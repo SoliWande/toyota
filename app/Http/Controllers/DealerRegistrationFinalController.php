@@ -39,9 +39,6 @@ final class DealerRegistrationFinalController extends Controller
         if (is_string($input['license_plate'] ?? null)) {
             $input['license_plate'] = SubmissionIntake::plate($input['license_plate']);
         }
-        if (is_string($input['facebook_url'] ?? null) && ! preg_match('~^https?://~i', $input['facebook_url'])) {
-            $input['facebook_url'] = 'https://'.$input['facebook_url'];
-        }
         $rules = [
             'province_code' => ['bail', 'required', 'string', Rule::in(array_column($directory->provinces(), 'code'))],
             'ward_code' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($directory, $input) {

@@ -20,6 +20,9 @@ class FacebookProfileUrlTest extends TestCase
     public static function validProfiles(): array
     {
         return [
+            ['https://www.facebook.com/share/1KD64WXaP1/', 'https://www.facebook.com/share/1KD64WXaP1/'],
+            ['https://m.facebook.com/share/aBc9?mibextid=test', 'https://www.facebook.com/share/aBc9/'],
+            ['facebook.com/Alice.Example', 'https://www.facebook.com/alice.example'],
             ['http://m.facebook.com/Alice.Example/?ref=share#about', 'https://www.facebook.com/alice.example'],
             [' https://FACEBOOK.com/Alice.Example ', 'https://www.facebook.com/alice.example'],
             ['https://mbasic.facebook.com/profile.php?ref=share&id=00123456', 'https://www.facebook.com/profile.php?id=123456'],
@@ -45,7 +48,11 @@ class FacebookProfileUrlTest extends TestCase
             'https://user:pass@facebook.com/alice',
             'https://facebook.com:443/alice',
             'https://www.facebook.com/groups/toyota',
-            'https://www.facebook.com/share/abc',
+            'https://www.facebook.com/share/',
+            'https://www.facebook.com/share/p/abc',
+            'https://www.facebook.com/share/r/abc',
+            'https://www.facebook.com/share/a%2Fb',
+            'https://www.facebook.com/share/'.str_repeat('a', 224),
             'https://www.facebook.com/alice/photos',
             'https://www.facebook.com/profile.php',
             'https://www.facebook.com/profile.php?id=0',

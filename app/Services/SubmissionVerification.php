@@ -138,7 +138,7 @@ final class SubmissionVerification
                 || ! hash_equals($this->version($submission, $state), $version)) {
                 throw ValidationException::withMessages(['facebook_profile_url' => 'Yêu cầu đã thay đổi hoặc đã được tiếp nhận. Vui lòng tra cứu lại.']);
             }
-            $submission->facebook_url = app(FacebookUrlNormalizer::class)->normalize($url);
+            $submission->facebook_url = $url;
             $submission->save(); // Guarded model path; status, identity and attribution are untouched.
             $this->persist($id, $state, ['supplement_state' => 'submitted', 'supplement_responded_at' => now()],
                 'customer', null, 'response');
