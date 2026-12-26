@@ -240,6 +240,7 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
   window.track=(ten,them)=>{try{
     const p={buoi:DO.buoi,...them};
     if(ten==='lead'){gtag('event','generate_lead',p);fbq('trackSingle',DO.pixel,'Lead',{content_name:DO.buoi,content_category:p.lai_thu==='co'?'Co lai thu':'Tham gia'})}
+    else if(ten==='complete'){fbq('trackSingle',DO.pixel,'CompleteRegistration')}
     else if(ten==='goi'){gtag('event','contact',p);fbq('trackSingle',DO.pixel,'Contact',{content_name:DO.buoi})}
     else gtag('event',ten,p);
   }catch(_){}};
@@ -299,7 +300,7 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
     <a class="btn" data-go href="#dang-ky">Đăng ký tham gia</a>
     <p class="cap">Hình chụp lúc hướng dẫn bơm lốp tại buổi Veloz Bình Dương ngày 27/07/2025.</p>
   </div>
-  
+
 </section>
 
 <section class="day"><div class="in">
@@ -325,12 +326,12 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
   </div>
   <div class="go">
     <form data-form novalidate>
-      <label for="ten">Họ tên</label><input id="ten" name="entry.1469610070" required maxlength="80" autocomplete="name">
-      <label for="dt">Số điện thoại</label><input id="dt" name="entry.2048077846" required type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
-      <label for="xe">Xe đang đi</label><input id="xe" name="entry.2025348573" required maxlength="80" placeholder="Ví dụ: Veloz Cross 2023">
-      <div class="two"><p><label for="bs">Biển số xe</label><input id="bs" name="entry.1166774533" required maxlength="20" placeholder="Chưa có xe thì ghi Chưa có"></p>
-      <p><label for="sl">Số người tham gia</label><select id="sl" name="entry.1887407120" required><option value="">Chọn</option><option>Đi 1 mình</option><option>2 người</option><option>3 người</option><option>4 người trở lên</option></select></p></div>
-      
+      <label for="ten">Họ tên</label><input id="ten" name="entry.1120014298" required maxlength="80" autocomplete="name">
+      <label for="dt">Số điện thoại</label><input id="dt" name="entry.765347130" required type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
+      <label for="xe">Xe đang đi</label><input id="xe" name="entry.865007182" required maxlength="80" placeholder="Ví dụ: Veloz Cross 2023">
+      <div class="two"><p><label for="bs">Biển số xe</label><input id="bs" name="entry.1188531218" required maxlength="20" placeholder="Chưa có xe thì ghi Chưa có"></p>
+      <p><label for="sl">Số người tham gia</label><select id="sl" name="entry.1436367647" required><option value="">Chọn</option><option>Đi 1 mình</option><option>2 người</option><option>3 người</option><option>4 người trở lên</option></select></p></div>
+
       <button class="btn" type="submit">Gửi đăng ký</button>
     </form>
     <p class="msg" data-msg role="status" tabindex="-1" hidden></p>
@@ -391,12 +392,25 @@ f.onsubmit=async ev=>{
     if(!ok&&!bad)bad=e;
     d.set(e.name,v);
   }
+    const savedUtm = JSON.parse(
+        sessionStorage.getItem('campaign_ref') || '{}'
+    );
+
+    const ref = utmKeys
+        .filter(key => savedUtm[key])
+        .map(key => `${key}=${savedUtm[key]}`)
+        .join(' | ');
+
+    if (ref) {
+        d.set('entry.782029028', ref);
+    }
   if(bad){tell(bad.type==='tel'&&bad.value.trim()?'Số điện thoại chưa đúng, anh em xem lại giúp.':'Còn ô chưa điền, anh em điền nốt giúp.',true);bad.focus();return}
   if(E.preview){tell('Đây là bản xem trước nên chưa gửi đi đâu. Khi trang lên website, nút này sẽ gửi thẳng về form của Ban tổ chức.');return}
   const b=f.querySelector('button');b.disabled=true;b.textContent='Đang gửi…';
+  window.track?.('lead',{lai_thu:$('#lai')?.checked?'co':'khong'}); // track event gửi
   try{
     await fetch(E.post,{method:'POST',mode:'no-cors',body:d});
-    window.track?.('lead',{lai_thu:$('#lai')?.checked?'co':'khong'});
+    window.track?.('complete'); //track complete
     f.reset();f.hidden=true;tell('Đã gửi đăng ký. Ban tổ chức sẽ gọi lại để xác nhận. Cần gấp, anh em gọi '+E.tel+'.');msg.focus();
   }catch(_){
     tell('Chưa gửi được, có thể do mạng. Thông tin vẫn còn ở trên, anh em bấm gửi lại hoặc ',true);

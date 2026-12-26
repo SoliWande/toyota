@@ -431,7 +431,7 @@ f.onsubmit=async ev=>{
   window.track?.('lead',{lai_thu:$('#lai')?.checked?'co':'khong'}); // track event gửi
   try{
     await fetch(E.post,{method:'POST',mode:'no-cors',body:d});
-    window.track?.('complete',{lai_thu:$('#lai')?.checked?'co':'khong'});
+    window.track?.('complete'); //track complete
     f.reset();f.hidden=true;tell('Đã gửi đăng ký. Ban tổ chức sẽ gọi lại để xác nhận. Cần gấp, anh em gọi '+E.tel+'.');msg.focus();
   }catch(_){
     tell('Chưa gửi được, có thể do mạng. Thông tin vẫn còn ở trên, anh em bấm gửi lại hoặc ',true);
