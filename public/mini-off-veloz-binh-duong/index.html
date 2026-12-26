@@ -379,6 +379,25 @@ paint();setInterval(paint,15e3);
 const f=$('[data-form]'),msg=$('[data-msg]');
 all('[data-lai]').forEach(e=>e.onclick=()=>{const c=$('#lai');if(c)c.checked=true});
 const tell=(t,bad)=>{msg.textContent=t;msg.className=bad?'msg bad':'msg';msg.hidden=false};
+    const utmKeys = [
+        'utm_source',
+        'utm_medium',
+        'utm_campaign',
+        'utm_content',
+        'utm_term'
+    ];
+
+    const params = new URLSearchParams(location.search);
+    const currentUtm = {};
+
+    utmKeys.forEach(key => {
+        const value = params.get(key);
+        if (value) currentUtm[key] = value;
+    });
+
+    if (Object.keys(currentUtm).length) {
+        sessionStorage.setItem('campaign_ref', JSON.stringify(currentUtm));
+    }
 f.onsubmit=async ev=>{
   ev.preventDefault();
   if(Date.now()>=due){paint();return}
@@ -396,7 +415,13 @@ f.onsubmit=async ev=>{
         sessionStorage.getItem('campaign_ref') || '{}'
     );
 
-    const ref = utmKeys
+    const ref = [
+        'utm_source',
+        'utm_medium',
+        'utm_campaign',
+        'utm_content',
+        'utm_term'
+    ]
         .filter(key => savedUtm[key])
         .map(key => `${key}=${savedUtm[key]}`)
         .join(' | ');
