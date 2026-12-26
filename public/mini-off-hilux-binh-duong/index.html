@@ -260,7 +260,7 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
 <section class="hero">
   <header><img src="images/logo-otosaigon.png" width="352" height="360" alt="Otosaigon"><a href="tel:0934161616">0934 161 616</a></header>
   <figure><img src="images/hilux-vuot-bun.jpg" width="1800" height="768" alt="Chiếc Toyota Hilux màu cam vượt bùn" fetchpriority="high"></figure>
-  
+
   <div class="say">
     <h1><small>Mini off</small> Hilux &amp;&nbsp;Brothers</h1>
     <p class="motto">Đi xa không lo, đường khó không ngại.</p>
@@ -321,16 +321,16 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
       <li><b>Bấm Gửi đăng ký</b>Gửi ngay trên trang này.</li>
       <li><b>Chờ điện thoại</b>Ban tổ chức gọi lại để xác nhận.</li>
     </ol>
-    
+
   </div>
   <div class="go">
     <form data-form novalidate>
-      <label for="ten">Họ tên</label><input id="ten" name="entry.1469610070" required maxlength="80" autocomplete="name">
-      <label for="dt">Số điện thoại</label><input id="dt" name="entry.2048077846" required type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
-      <label for="xe">Xe đang đi</label><select id="xe" name="entry.2025348573" required><option value="">Chọn</option><option>Toyota Hilux</option><option>Toyota Land Cruiser FJ</option><option>Toyota Fortuner</option><option>Xe khác</option></select>
-      <div class="two"><p><label for="bs">Biển số xe</label><input id="bs" name="entry.1166774533" required maxlength="20" placeholder="Chưa có xe thì ghi Chưa có"></p>
-      <p><label for="sl">Số người tham gia</label><select id="sl" name="entry.1887407120" required><option value="">Chọn</option><option>Đi 1 mình</option><option>2 người</option><option>3 người</option><option>4 người trở lên</option></select></p></div>
-      <label class="ck" for="lai"><input type="checkbox" id="lai" name="entry.1565380501" value="Toyota Hilux"><span>Tôi muốn lái thử Hilux</span></label>
+      <label for="ten">Họ tên</label><input id="ten" name="entry.964731881" required maxlength="80" autocomplete="name">
+      <label for="dt">Số điện thoại</label><input id="dt" name="entry.483161987" required type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
+      <label for="xe">Xe đang đi</label><select id="xe" name="entry.1180649174" required><option value="">Chọn</option><option>Toyota Hilux</option><option>Toyota Land Cruiser FJ</option><option>Toyota Fortuner</option><option>Xe khác</option></select>
+      <div class="two"><p><label for="bs">Biển số xe</label><input id="bs" name="entry.1763661874" required maxlength="20" placeholder="Chưa có xe thì ghi Chưa có"></p>
+      <p><label for="sl">Số người tham gia</label><select id="sl" name="entry.997705325" required><option value="">Chọn</option><option>Đi 1 mình</option><option>2 người</option><option>3 người</option><option>4 người trở lên</option></select></p></div>
+      <label class="ck" for="lai"><input type="checkbox" id="lai" name="entry.1821709881" value="Toyota Hilux"><span>Tôi muốn lái thử Hilux</span></label>
       <button class="btn" type="submit">Gửi đăng ký</button>
     </form>
     <p class="msg" data-msg role="status" tabindex="-1" hidden></p>
@@ -356,7 +356,7 @@ if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.host
 <div class="bar off"><span><b>Thứ Bảy 09/01</b>8h30, Đỉnh Coffee</span><a class="btn" data-go href="#dang-ky">Đăng ký</a></div>
 <script>
 {
-const E={"due": "2027-01-08T11:00:00+07:00", "end": "2027-01-09T11:20:00+07:00", "dueText": "11h00 thứ Sáu 08/01", "tel": "0934 161 616", "group": "https://www.facebook.com/groups/376631239337942", "form": "https://docs.google.com/forms/d/e/1FAIpQLSfWGd_e-XPX02tL5ducxb69A6hsnaj9dc0vm6Cdyj-Gnj4-7Q/viewform", "post": "https://docs.google.com/forms/d/e/1FAIpQLSfWGd_e-XPX02tL5ducxb69A6hsnaj9dc0vm6Cdyj-Gnj4-7Q/formResponse"};
+const E={"due": "2027-01-08T11:00:00+07:00", "end": "2027-01-09T11:20:00+07:00", "dueText": "11h00 thứ Sáu 08/01", "tel": "0934 161 616", "group": "https://www.facebook.com/groups/376631239337942", "form": "https://docs.google.com/forms/d/e/1FAIpQLSd8pJLIfOxXyhPoo40hfbS7kuVVfL6yHBcjB621IApNRZcfiQ/viewform", "post": "https://docs.google.com/forms/d/e/1FAIpQLSd8pJLIfOxXyhPoo40hfbS7kuVVfL6yHBcjB621IApNRZcfiQ/formResponse"};
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
 const due=Date.parse(E.due), end=Date.parse(E.end), two=n=>String(n).padStart(2,'0');
 const closed=(left,title,go,href)=>{
@@ -378,6 +378,27 @@ paint();setInterval(paint,15e3);
 const f=$('[data-form]'),msg=$('[data-msg]');
 all('[data-lai]').forEach(e=>e.onclick=()=>{const c=$('#lai');if(c)c.checked=true});
 const tell=(t,bad)=>{msg.textContent=t;msg.className=bad?'msg bad':'msg';msg.hidden=false};
+
+const utmKeys = [
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_content',
+    'utm_term'
+];
+
+const params = new URLSearchParams(location.search);
+const currentUtm = {};
+
+utmKeys.forEach(key => {
+    const value = params.get(key);
+    if (value) currentUtm[key] = value;
+});
+
+if (Object.keys(currentUtm).length) {
+    sessionStorage.setItem('campaign_ref', JSON.stringify(currentUtm));
+}
+
 f.onsubmit=async ev=>{
   ev.preventDefault();
   if(Date.now()>=due){paint();return}
@@ -391,6 +412,18 @@ f.onsubmit=async ev=>{
     if(!ok&&!bad)bad=e;
     d.set(e.name,v);
   }
+    const savedUtm = JSON.parse(
+        sessionStorage.getItem('campaign_ref') || '{}'
+    );
+
+    const ref = utmKeys
+        .filter(key => savedUtm[key])
+        .map(key => `${key}=${savedUtm[key]}`)
+        .join(' | ');
+
+    if (ref) {
+        d.set('entry.782029028', ref);
+    }
   if(bad){tell(bad.type==='tel'&&bad.value.trim()?'Số điện thoại chưa đúng, anh em xem lại giúp.':'Còn ô chưa điền, anh em điền nốt giúp.',true);bad.focus();return}
   if(E.preview){tell('Đây là bản xem trước nên chưa gửi đi đâu. Khi trang lên website, nút này sẽ gửi thẳng về form của Ban tổ chức.');return}
   const b=f.querySelector('button');b.disabled=true;b.textContent='Đang gửi…';
