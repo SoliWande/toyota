@@ -52,13 +52,13 @@ for (const [name, message] of Object.entries(messages)) {
     assert.equal(test.focus(), name === 'vehicle_description' ? 'car-link' : name);
 }
 for (const [name, value, message] of [
-    ['license_plate', '!bad', 'Biển số xe không hợp lệ.'],
+    ['license_plate', '!bad', 'Biển số xe không đúng định dạng. Vui lòng nhập biển số thực tế, ví dụ: 51D-123.45.'],
     ['first_registration_year', 'invalid', 'Năm đăng ký không hợp lệ.'],
     ['first_registration_year', '9999', 'Năm đăng ký không hợp lệ.'],
     ['odo', '-1', 'Vui lòng nhập số km hợp lệ.'],
     ['odo', '1.5', 'Vui lòng nhập số km hợp lệ.'],
     ['odo', 'abc', 'Vui lòng nhập số km hợp lệ.'],
-    ['facebook_url', 'facebook.com/groups/synthetic', 'Link chưa đúng. Dán link trang cá nhân, dạng facebook.com/...'],
+    ['facebook_url', 'facebook.com/groups/synthetic', 'Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.'],
 ]) {
     const test = fixture(true);
     test.field(name).value = value;

@@ -15,9 +15,10 @@ use App\Http\Requests\Admin\UpdateSubmissionRequest;
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\User;
-use App\Services\AdministrativeDivisions;
 use App\Services\AdminSubmissionQueue;
+use App\Services\AdministrativeDivisions;
 use App\Services\ApprovedSubmissionFinder;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
 use App\Services\RegistrationPhone;
 use App\Services\SubmissionCollisionAudit;
@@ -26,7 +27,6 @@ use App\Services\SubmissionVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -57,10 +57,10 @@ class SubmissionReviewController extends Controller
             });
         }
         if (! empty($filters['submitted_from'])) {
-            $query->where('submitted_at', '>=', Carbon::parse($filters['submitted_from'])->startOfDay());
+            $query->where('submitted_at', '>=', CompetitionTime::storage(CompetitionTime::day($filters['submitted_from'])));
         }
         if (! empty($filters['submitted_to'])) {
-            $query->where('submitted_at', '<', Carbon::parse($filters['submitted_to'])->addDay()->startOfDay());
+            $query->where('submitted_at', '<', CompetitionTime::storage(CompetitionTime::day($filters['submitted_to'])->addDay()));
         }
 
         if (! empty($filters['source'])) {

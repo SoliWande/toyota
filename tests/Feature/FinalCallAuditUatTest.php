@@ -157,7 +157,7 @@ class FinalCallAuditUatTest extends TestCase
         $month = $this->award->period_start;
         $this->assertSame([3, 2, 2, 2], $leaderboard->dealers(LeaderboardPeriod::Month, $month)->get()->pluck('score')->map(fn ($n) => (int) $n)->all());
         $this->assertSame(3, (int) $leaderboard->sales(LeaderboardPeriod::Month, $month)->sole()->score);
-        $this->assertSame(0, $leaderboard->dealers(LeaderboardPeriod::Month, $month->addMonth())->count());
+        $this->assertSame(0, $leaderboard->dealers(LeaderboardPeriod::Month, $this->award->period_end)->count());
         $verification = app(SubmissionVerification::class);
         $source = $this->sources[0][0]->fresh();
         $verification->adminUpdate($this->admin, $source, ['action' => 'group', 'group_progress' => 'member', 'verification_version' => $verification->version($source)]);
@@ -251,6 +251,12 @@ class FinalCallAuditUatTest extends TestCase
         $this->assertSame(3, DB::table('dealer_penalty_entries')->count());
         $this->assertSame($sourceState, $this->businessState());
         $late = $this->fixtures->submission($this->dealers[3], ['submitted_at' => '2026-10-20']);
+        $tables = ['dealer_penalty_entries', 'dealer_penalty_events', 'dealer_penalty_evidence', 'award_publications',
+            'call_audit_batches', 'call_audit_items', 'call_audit_events', 'call_audit_attempts'];
+        $snapshot = fn () => array_map(fn ($table) => DB::table($table)->orderBy('id')->get()->toJson(), $tables);
+        $frozen = $snapshot();
+        $this->artisan('toyota:recalculate-rankings --month=2026-10 --apply')->assertSuccessful();
+        $this->assertSame($frozen, $snapshot());
         $this->assertSame($winners, $this->award->winners()->orderBy('id')->get()->toArray());
         app(PublishAuditedAward::class)->verify($publication->fresh());
     }

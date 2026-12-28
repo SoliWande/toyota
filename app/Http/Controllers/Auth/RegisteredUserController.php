@@ -61,13 +61,17 @@ class RegisteredUserController extends Controller
             if (str_contains($exception->getMessage(), 'users_one_manager_per_dealer')) {
                 throw ValidationException::withMessages(['dealer_id' => 'Đại lý đã có tài khoản quản lý.']);
             }
-            throw ValidationException::withMessages(['email' => 'Email này đã được đăng ký.']);
+            throw ValidationException::withMessages(['email' => $request->duplicateEmailMessage() ?? 'Email này đã được đăng ký.']);
         }
 
         event(new Registered($user));
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->forget('url.intended');
+
+        if ($user->role === UserRole::Sales) {
+            return redirect()->route('account.status')->with('sales_registered', true);
+        }
 
         return redirect()->route('account.status')->with('success', 'Đăng ký thành công. Tài khoản đang chờ xét duyệt.');
     }

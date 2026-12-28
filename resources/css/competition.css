@@ -52,6 +52,8 @@
 .competition-site .wc-hero h1 { padding-block:.25em; margin-block:-.25em; }
 .competition-site .wc-hero-description { font-size:19px; line-height:29px; color:#ffffffcc; }
 .competition-site .wc-hero-actions { display:flex; align-items:flex-start; gap:12px; }
+.competition-site .wc-hero-split .wc-button { padding-inline:12px; }
+.competition-site .wc-join-actions { display:flex; gap:12px; }
 .competition-site .wc-hero-note { font-size:14px; line-height:20px; color:#ffffff99; }
 .competition-site .wc-mobile-text,.competition-site .wc-mobile-break { display:none; }
 .competition-site .wc-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; padding-top:48px; }
@@ -147,6 +149,7 @@
     .competition-site .wc-ranking-footer { align-items:flex-start; flex-direction:column; }
     .competition-site .wc-ranking-footer .wc-button { width:100%; }
     .competition-site .wc-award { padding-inline:24px; }
+    .competition-site .wc-join-actions { flex-direction:column; }
     .competition-site .wc-join-card { padding:32px; }
     .competition-site .wc-join h2 { font-size:26px; line-height:32px; }
 }
@@ -166,6 +169,11 @@
     .competition-site .wc-hero-actions .wc-button:first-child { flex:1; min-width:0; }
     .competition-site .wc-hero-actions .wc-icon { display:none; }
     .competition-site .wc-hero-actions .wc-button-glass { width:140px; backdrop-filter:blur(8px); border-color:#ffffff59; background:#ffffff24; }
+    .competition-site .wc-hero-split { display:grid; grid-template-columns:2fr 3fr; }
+    .competition-site .wc-hero-split .wc-button { padding-inline:6px; font-size:14px; }
+    .competition-site .wc-hero-split .wc-button-glass { grid-column:1 / -1; width:100%; background:#0a0d1266; }
+    .competition-site .wc-hero-split + .wc-hero-note { text-shadow:0 1px 3px #000, 0 0 5px #000; }
+    .competition-site .wc-join-actions { width:100%; }
     .competition-site .wc-hero-note { font-size:13px; line-height:18px; color:white; }
     .competition-site .wc-desktop-text { display:none; }
     .competition-site .wc-mobile-text,.competition-site .wc-mobile-break { display:block; }
@@ -220,15 +228,17 @@
     .competition-site .wc-join .wc-button { width:100%; min-height:52px; padding:14px 20px; border:1.5px solid #c7c7cc; color:var(--wc-text); }
     .competition-site .wc-join .wc-icon { display:none; }
     .competition-site .wc-footer { border:0; background:var(--wc-page); padding:32px 0 40px; }
-    .competition-site .wc-footer-row { justify-content:center; font-size:12px; line-height:16px; text-align:center; }
+    .competition-site .wc-footer-row { flex-direction:column; justify-content:center; font-size:12px; line-height:16px; text-align:center; }
     .competition-site .wc-footer-row>p { flex:none; max-width:300px; color:var(--wc-light); }
-    .competition-site .wc-footer-row>:not(p) { display:none; }
+    .competition-site .wc-footer-row>:not(p,.privacy-link) { display:none; }
 }
 @media (max-width:359px) {
     .competition-site .wc-hero-label { font-size:10px; letter-spacing:2px; }
     .competition-site .wc-hero h1 { font-size:23px; }
     .competition-site .wc-hero-actions .wc-button { font-size:14px; padding-inline:12px; }
-    .competition-site .wc-hero-actions .wc-button-glass { width:110px; }
+    .competition-site .wc-hero-actions:not(.wc-hero-split) .wc-button-glass { width:110px; }
+    .competition-site .wc-hero-split .wc-button { padding-inline:4px; font-size:13px; }
+    .competition-site .wc-join-actions .wc-button { padding-inline:8px; font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce) { .competition-site * { transition:none!important; } }
 

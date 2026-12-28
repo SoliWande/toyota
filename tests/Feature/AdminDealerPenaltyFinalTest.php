@@ -147,7 +147,7 @@ class AdminDealerPenaltyFinalTest extends TestCase
             $item = $this->confirm($source);
             $this->apply($item, ['idempotency_key' => 'apply-'.$i])->assertOk();
         }
-        $rows = app(LeaderboardService::class)->dealersForRange(CarbonImmutable::parse('2026-10-01'), CarbonImmutable::parse('2026-11-01'))->get();
+        $rows = app(LeaderboardService::class)->dealersForRange($this->award->period_start, $this->award->period_end)->get();
         $a = $rows->firstWhere('id', $this->dealers[0]->id);
         $this->assertSame([3, 3, 0, 4], array_map('intval', [$a->raw_score, $a->penalty_points, $a->display_score, $a->rank]));
         $this->assertSame($before, (array) DB::selectOne('CHECKSUM TABLE award_winners EXTENDED'));

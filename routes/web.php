@@ -62,6 +62,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', LandingPageController::class)->name('home');
 // Two segments preserve every existing one-segment Dealer slug/printed QR, including "the-le".
 Route::get('/chuong-trinh/the-le', CampaignRulesController::class)->name('campaign.rules');
+Route::view('/bao-mat-thong-tin', 'campaign.privacy')->name('campaign.privacy');
 Route::get('/leaderboard', LeaderboardController::class)->name('leaderboard');
 Route::get('/dealers', [PublicDealerController::class, 'index'])->name('dealers.index');
 // B15 is separate from the already distributed QR/registration landing.
@@ -153,6 +154,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::post('/group-lookup', [GroupLookupController::class, 'search'])->middleware('throttle:admin-group-lookup')->name('group-lookup.search');
         Route::post('/group-lookup/verify', [GroupLookupController::class, 'verify'])->middleware('throttle:admin-group-lookup')->name('group-lookup.verify');
         Route::get('/dealer-registrations', App\Http\Controllers\Admin\DealerRegistrationController::class)->name('dealer-registrations.index');
+        Route::post('/dealer-registrations/staff/{account}/{action}', [App\Http\Controllers\Admin\DealerRegistrationController::class, 'staff'])
+            ->whereNumber('account')->whereIn('action', ['override', 'remind'])->name('dealer-registrations.staff');
         Route::post('/dealer-registrations/{account}/{action}', [App\Http\Controllers\Admin\DealerRegistrationController::class, 'review'])
             ->whereNumber('account')->whereIn('action', ['approve', 'reject'])->name('dealer-registrations.review');
         Route::get('/awards', [AwardController::class, 'index'])->name('awards.index');

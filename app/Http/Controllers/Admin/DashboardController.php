@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\User;
+use App\Services\CompetitionTime;
 use App\Services\DemoSubmissionScope;
 use App\Services\LeaderboardService;
 use Carbon\CarbonImmutable;
@@ -58,12 +59,16 @@ class DashboardController extends Controller
             ->select('dealer_id')->groupBy('dealer_id')->havingRaw('COUNT(*) >= 5');
         $oldest = $queue->oldest ? CarbonImmutable::parse($queue->oldest, config('app.timezone')) : null;
 
+        [$weekStart, $weekEnd, $monthStart, $monthEnd] = array_map(
+            CompetitionTime::local(...), [$weekStart, $weekEnd, $monthStart, $monthEnd]
+        );
+
         return view('admin.dashboard', [
-            'now' => $now,
+            'now' => CompetitionTime::local($now),
             'ranking' => $ranking,
             'overview' => [
                 'pending' => (int) $queue->total,
-                'oldest' => $oldest,
+                'oldest' => $oldest ? CompetitionTime::local($oldest) : null,
                 'oldest_days' => $oldest ? (int) max(0, $oldest->diffInDays($now)) : null,
                 'overdue' => (int) $queue->overdue,
                 'pending_managers' => (int) $accounts->managers,

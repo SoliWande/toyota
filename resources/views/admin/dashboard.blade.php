@@ -58,7 +58,7 @@
                         <div class="ao-customer"><strong>{{ $submission->customer_name }}</strong><small>{{ $maskedPhone }}</small></div>
                         <div class="ao-attribution"><strong>{{ $submission->dealer?->name }}</strong><small>{{ $submission->source === 'dealer_qr' ? 'Khách tự đăng ký' : $submission->sales?->name }}</small></div>
                         <div class="ao-source"><x-admin.badge :variant="$submission->source === 'dealer_qr' ? 'neutral' : 'info'">{{ $submission->source === 'dealer_qr' ? 'QR đại lý' : 'Sales khai báo' }}</x-admin.badge></div>
-                        <time datetime="{{ $submission->submitted_at->toIso8601String() }}">{{ $submission->submitted_at->format('d/m H:i') }}</time>
+                        <time datetime="{{ $submission->submitted_at->toIso8601String() }}">{{ \App\Services\CompetitionTime::local($submission->submitted_at)->format('d/m H:i') }}</time>
                         <x-admin.button :href="route('admin.submissions.show', $submission)" size="32">Duyệt</x-admin.button>
                     </div>
                 @endforeach

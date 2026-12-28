@@ -39,7 +39,7 @@
                     <a href="{{ $queueUrl(['selected' => $submission->id]) }}" @class(['cq-row', 'cq-selected' => $selected?->is($submission), 'cq-row-sales' => $submission->source === 'sales']) @if ($selected?->is($submission)) aria-current="true" @endif>
                         <div class="cq-customer"><span class="cq-flag-slot" aria-hidden="true"></span><div><strong>{{ $submission->customer_name }}</strong><small>{{ $maskPhone($submission->phone) }}</small></div></div>
                         <div class="cq-attribution"><strong>{{ $submission->dealer?->name }}</strong><small>{{ $submission->source === 'dealer_qr' ? 'Khách tự đăng ký · QR đại lý' : ($submission->sales?->role === \App\Enums\UserRole::Sales ? $submission->sales->name : '') }}</small></div>
-                        <time datetime="{{ $submission->submitted_at->toIso8601String() }}">{{ $submission->submitted_at->format('d/m H:i') }}</time>
+                        <time datetime="{{ $submission->submitted_at->toIso8601String() }}">{{ \App\Services\CompetitionTime::local($submission->submitted_at)->format('d/m H:i') }}</time>
                     </a>
                 @endforeach
                 <nav class="cq-pagination" aria-label="Phân trang"><span>{{ $submissions->firstItem() ?? 0 }}–{{ $submissions->lastItem() ?? 0 }} / {{ $number($submissions->total()) }}</span>

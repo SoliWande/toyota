@@ -35,7 +35,7 @@ class DealerRegistrationRequest extends FormRequest
             'consent' => ['required', 'accepted'],
             'website' => ['nullable', 'string', 'max:0'],
             ...array_fill_keys(['dealer_id', 'sales_id', 'source', 'status', 'reviewed_by', 'reviewed_at', 'points',
-                'facebook_url', 'facebook_url_normalized', 'approved_facebook_identity', 'evidence_image_path',
+                'license_plate', 'facebook_url', 'facebook_url_normalized', 'approved_facebook_identity', 'evidence_image_path',
                 'consented_at', 'consent_version', 'province_name', 'ward_name'], ['prohibited']),
         ];
     }

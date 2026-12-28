@@ -1,28 +1,7 @@
-import { initCustomerAddressFields } from './customer-address';
+import { initCustomerAddressFields } from './customer-address.js';
+import { facebookError, isCustomerPlate, isPersonalFacebook, plateError, isRegistrationPhone, normalizePhone } from './registration-validation.js';
 
-export function normalizePhone(phone) {
-    return phone.replace(/[\s().-]+/g, '').replace(/^(?:\+84|0084)/, '0');
-}
-
-export function isPersonalFacebook(value) {
-    try {
-        const absolute = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-        if (absolute.length > 2048 || /[^\x21-\x7e]/.test(absolute)) return false;
-        const parts = /^https?:\/\/([a-z.]+)(\/[^?#]*)?(?:[?#].*)?$/i.exec(absolute);
-        if (!parts) return false;
-        const url = new URL(absolute);
-        if (!['facebook.com', 'www.facebook.com', 'm.facebook.com', 'mobile.facebook.com', 'mbasic.facebook.com', 'web.facebook.com'].includes(url.hostname.toLowerCase())) return false;
-        const rawPath = parts[2] || '';
-        if (/^\/share\/[A-Za-z0-9]{1,223}\/?$/.test(rawPath)) return true;
-        const path = rawPath.replace(/^\/+|\/+$/g, '');
-        if (path.toLowerCase() === 'profile.php') {
-            const ids = [...url.searchParams].filter(([key]) => key.toLowerCase() === 'id');
-            return ![...url.searchParams.keys()].some((key) => key.toLowerCase().startsWith('id['))
-                && ids.length === 1 && /^[0-9]{1,30}$/.test(ids[0][1]) && /[1-9]/.test(ids[0][1]);
-        }
-        return /^[a-zA-Z0-9][a-zA-Z0-9.]{0,99}$/.test(path) && !['groups', 'pages', 'people', 'watch', 'reel', 'reels', 'photo', 'photos', 'videos', 'events', 'marketplace', 'gaming', 'share', 'sharer.php', 'login', 'login.php', 'l.php', 'plugins', 'settings', 'help', 'home.php', 'search', 'stories', 'profile.php'].includes(path.toLowerCase());
-    } catch { return false; }
-}
+export { isPersonalFacebook, normalizePhone };
 
 // Display only: callers must provide genuine server validation errors, never duplicate guesses.
 export function renderValidation(form, errors = {}, focus = false) {
@@ -79,13 +58,13 @@ export function collectStepTwoErrors(form) {
         if (control && (control.type === 'checkbox' ? !control.checked : !control.value.trim())) errors[name] = message;
     }
     const plate = form.elements.namedItem('license_plate');
-    if (plate?.value.trim() && (!plate.validity.valid || !/^[A-Z0-9][A-Z0-9.\-]{2,19}$/.test(plate.value.trim().toUpperCase()))) errors.license_plate = 'Biển số xe không hợp lệ.';
+    if (plate?.value.trim() && !isCustomerPlate(plate.value)) errors.license_plate = plateError;
     const year = form.elements.namedItem('first_registration_year');
     if (year?.value && (!/^\d{4}$/.test(year.value) || ![...year.options].some((option) => option.value === year.value && !option.disabled))) errors.first_registration_year = 'Năm đăng ký không hợp lệ.';
     const odo = form.elements.namedItem('odo');
     if (odo && (!odo.validity.valid || (odo.value !== '' && (!/^\d+$/.test(odo.value) || !Number.isSafeInteger(Number(odo.value)))))) errors.odo = 'Vui lòng nhập số km hợp lệ.';
     const facebook = form.elements.namedItem('facebook_url');
-    if (facebook?.value.trim() && (!facebook.validity.valid || !isPersonalFacebook(facebook.value.trim()))) errors.facebook_url = 'Link chưa đúng. Dán link trang cá nhân, dạng facebook.com/...';
+    if (facebook?.value.trim() && (!facebook.validity.valid || !isPersonalFacebook(facebook.value.trim()))) errors.facebook_url = facebookError;
     const address = form.elements.namedItem('address_line');
     if (address?.value.trim() && !address.validity.valid) errors.address_line = 'Địa chỉ chi tiết không được vượt quá 500 ký tự.';
     const fieldOrder = [...form.elements].map((control) => control.name);
@@ -163,7 +142,7 @@ export function collectStepOneErrors(form) {
     if (!name?.value.trim()) errors.customer_name = 'Vui lòng nhập họ tên.';
     else if (!name.validity.valid) errors.customer_name = 'Họ tên không được vượt quá 255 ký tự.';
     if (!phone?.value.trim()) errors.phone = 'Vui lòng nhập số điện thoại.';
-    else if (!phone.validity.valid || !/^0[1-9][0-9]{8,9}$/.test(normalizePhone(phone.value))) errors.phone = 'Số điện thoại không hợp lệ.';
+    else if (!phone.validity.valid || !isRegistrationPhone(phone.value)) errors.phone = 'Số điện thoại không hợp lệ.';
     if (!form.querySelector('input[name="vehicle_description"]:checked')) errors.vehicle_description = 'Vui lòng chọn dòng xe.';
     return errors;
 }
@@ -173,7 +152,7 @@ export function collectLookupErrors(form) {
     const phone = form.elements.namedItem('phone')?.value.trim() || '';
     const plate = form.elements.namedItem('license_plate')?.value.trim() || '';
     if (!phone) errors.phone = 'Vui lòng nhập số điện thoại.';
-    else if (phone.length > 30 || !/^0[1-9][0-9]{8,9}$/.test(normalizePhone(phone))) errors.phone = 'Số điện thoại không hợp lệ.';
+    else if (phone.length > 30 || !isRegistrationPhone(phone)) errors.phone = 'Số điện thoại không hợp lệ.';
     if (!plate) errors.license_plate = 'Vui lòng nhập biển số xe.';
     else if (plate.length > 30 || !/^[A-Z0-9]{3,20}$/.test(plate.toUpperCase().replace(/[\s.\-]+/g, ''))) errors.license_plate = 'Biển số xe không hợp lệ.';
     return errors;
@@ -224,7 +203,7 @@ export function initLookupValidation(form) {
 export function collectSupplementErrors(form) {
     const value = String(new FormData(form).get('facebook_profile_url') || '').trim();
     if (!value) return { facebook_profile_url: 'Vui lòng nhập liên kết Facebook cá nhân.' };
-    return value.length <= 2048 && /^https?:\/\//i.test(value) && isPersonalFacebook(value) ? {} : { facebook_profile_url: 'Liên kết Facebook không hợp lệ.' };
+    return isPersonalFacebook(value) ? {} : { facebook_profile_url: facebookError };
 }
 
 export function initSupplementValidation(form) {

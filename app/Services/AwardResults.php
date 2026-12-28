@@ -19,7 +19,12 @@ class AwardResults
             throw ValidationException::withMessages(['award' => 'Kỳ này đã công bố; vui lòng xem kết quả snapshot.']);
         }
         [$start, $end] = $this->leaderboard->bounds($award->period_type->leaderboardPeriod(), CarbonImmutable::instance($award->period_start));
-        if (! $start->equalTo($award->period_start) || ! $end->equalTo($award->period_end)) {
+        // A legacy draft can be projected for review, never published with mixed boundaries.
+        $legacyStart = CompetitionTime::local($start)->format('Y-m-d 00:00:00');
+        $legacyEnd = CompetitionTime::local($end)->format('Y-m-d 00:00:00');
+        $legacy = $award->period_start->toDateTimeString() === $legacyStart
+            && $award->period_end->toDateTimeString() === $legacyEnd;
+        if (! $legacy && (! $start->equalTo($award->period_start) || ! $end->equalTo($award->period_end))) {
             throw ValidationException::withMessages(['award' => 'Khoảng thời gian của kỳ không đúng lịch tuần/tháng.']);
         }
 
@@ -59,7 +64,7 @@ class AwardResults
             $results['sales']->all(), $results['dealers']->all(),
             $award->period_type === AwardPeriod::Monthly
                 ? DB::table('dealer_penalty_events')->join('dealer_penalty_entries', 'dealer_penalty_entries.id', '=', 'dealer_penalty_events.entry_id')
-                    ->where('monthly_scope_key', $award->period_start->format('Y-m'))->orderBy('dealer_penalty_events.id')->pluck('event_digest')->all()
+                    ->where('monthly_scope_key', CompetitionTime::local($award->period_start)->format('Y-m'))->orderBy('dealer_penalty_events.id')->pluck('event_digest')->all()
                 : [],
         ], JSON_THROW_ON_ERROR));
     }

@@ -84,7 +84,7 @@ class PublicDealerController extends Controller
             unset($model->phone);
         }
         $standing = DB::query()->fromSub($leaderboard->dealers(LeaderboardPeriod::AllTime), 'standing')->where('id', $model->id)->first();
-        $month = CarbonImmutable::now(config('app.timezone'))->startOfMonth();
+        $month = CarbonImmutable::now(config('app.business_timezone'))->startOfMonth();
         $months = [];
         for ($offset = 2; $offset >= 0; $offset--) {
             $start = $month->subMonths($offset);

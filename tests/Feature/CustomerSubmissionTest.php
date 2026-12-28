@@ -45,6 +45,49 @@ class CustomerSubmissionTest extends TestCase
         Storage::fake('submission_evidence');
     }
 
+    public function test_invalid_identity_never_creates_or_edits_a_customer_or_replaces_evidence(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        \Illuminate\Support\Facades\Notification::fake();
+        $sales = User::factory()->active()->create();
+        $this->actingAs($sales);
+        $invalid = ['license_plate' => '51D-xxx.xx', 'facebook_url' => 'facebook.com/h'];
+        $this->post(route('sales.submissions.store'), $this->data($invalid))
+            ->assertSessionHasErrors(['license_plate', 'facebook_url'])
+            ->assertSessionHasInput('license_plate', $invalid['license_plate'])
+            ->assertSessionHasInput('facebook_url', $invalid['facebook_url']);
+        $disk = Storage::disk('submission_evidence');
+        $this->assertSame([], $disk->allFiles());
+        $this->assertDatabaseCount('customer_submissions', 0);
+
+        $disk->put('existing.jpg', 'original');
+        $record = CustomerSubmission::factory()->create(['sales_id' => $sales->id, 'evidence_image_path' => 'existing.jpg']);
+        $before = $record->fresh()->getRawOriginal();
+        $this->patchJson(route('sales.submissions.update', $record), $this->data($invalid))
+            ->assertUnprocessable()->assertJsonValidationErrors(['license_plate', 'facebook_url']);
+        $this->assertSame($before, $record->fresh()->getRawOriginal());
+        $this->assertSame(['existing.jpg'], $disk->allFiles());
+        $this->assertSame('original', $disk->get('existing.jpg'));
+        $this->assertDatabaseCount('moderation_reviews', 0);
+        \Illuminate\Support\Facades\Mail::assertNothingOutgoing();
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+    }
+
+    public function test_sales_normalizes_valid_values_and_detects_a_compact_duplicate(): void
+    {
+        $this->actingAs(User::factory()->active()->create());
+        $this->post(route('sales.submissions.store'), $this->data([
+            'license_plate' => ' 51d-123.45 ', 'facebook_url' => ' web.facebook.com/nguyenvana/ ',
+        ]))->assertSessionHasNoErrors();
+        $record = CustomerSubmission::sole();
+        $this->assertSame('51D-123.45', $record->license_plate);
+        $this->assertSame('https://web.facebook.com/nguyenvana/', $record->facebook_url);
+        $this->post(route('sales.submissions.store'), $this->data(['license_plate' => '51D12345', 'customer_phone' => null]))
+            ->assertSessionHasErrors(['license_plate' => 'Biển số xe này đã được đăng ký.']);
+        $this->assertDatabaseCount('customer_submissions', 1);
+        $this->assertSame([$record->evidence_image_path], Storage::disk('submission_evidence')->allFiles());
+    }
+
     public function test_creation_uses_authenticated_owner_and_server_fields_only(): void
     {
         $sales = User::factory()->active()->create();

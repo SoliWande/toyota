@@ -1,3 +1,4 @@
+import { facebookError, isCustomerPlate, isPersonalFacebook, plateError } from './registration-validation.js';
 import { initCustomerAddressFields } from './customer-address';
 initCustomerAddressFields();
 
@@ -34,6 +35,37 @@ document.querySelectorAll('[data-delete-customer]').forEach(form => form.addEven
     if (!window.confirm('Bạn có chắc muốn xóa khai báo này?')) event.preventDefault();
 }));
 document.querySelectorAll('[data-staff-form]').forEach(form => {
+    for (const [name, check, invalid, missing] of [
+        ['license_plate', isCustomerPlate, plateError, 'Vui lòng nhập biển số xe.'],
+        ['facebook_url', isPersonalFacebook, facebookError, 'Vui lòng nhập liên kết Facebook cá nhân.'],
+    ]) {
+        const input = form.elements.namedItem(name);
+        if (!input) continue;
+        const error = document.getElementById(input.id + '-error') ?? document.createElement('p');
+        if (!error.id) {
+            error.id = input.id + '-error';
+            error.className = 'wc-field-error';
+            error.setAttribute('role', 'alert');
+            error.hidden = true;
+            input.after(error);
+            input.setAttribute('aria-describedby', error.id);
+        }
+        const validate = () => {
+            const value = input.value.trim();
+            const message = !value ? missing : check(value) ? '' : invalid;
+            input.setCustomValidity(message);
+            return message;
+        };
+        const show = () => {
+            error.textContent = validate();
+            error.hidden = !error.textContent;
+            input.setAttribute('aria-invalid', String(!error.hidden));
+        };
+        input.addEventListener('input', () => error.hidden ? validate() : show());
+        input.addEventListener('change', show);
+        input.addEventListener('invalid', show);
+        validate();
+    }
     const submit = form.querySelector('[data-staff-submit]');
     const label = submit.textContent;
     form.addEventListener('submit', event => {

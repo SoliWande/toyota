@@ -15,13 +15,16 @@ class LeaderboardService
 {
     public function bounds(LeaderboardPeriod $period, ?CarbonImmutable $at = null): array
     {
-        $at = ($at ?? CarbonImmutable::now(config('app.timezone')))->setTimezone(config('app.timezone'));
+        $at = CompetitionTime::local($at ?? CarbonImmutable::now());
 
-        return match ($period) {
+        $calendar = match ($period) {
             LeaderboardPeriod::Week => [$at->startOfWeek(CarbonImmutable::MONDAY), $at->startOfWeek(CarbonImmutable::MONDAY)->addWeek()],
             LeaderboardPeriod::Month => [$at->startOfMonth(), $at->startOfMonth()->addMonth()],
             LeaderboardPeriod::AllTime => [null, null],
         };
+
+        // Query builders and frozen manifests expect storage wall times, not local dates.
+        return array_map(fn ($edge) => $edge ? CompetitionTime::storage($edge) : null, $calendar);
     }
 
     public function sales(LeaderboardPeriod $period, ?CarbonImmutable $at = null): Builder
@@ -54,11 +57,17 @@ class LeaderboardService
     {
         [$monthlyStart, $monthlyEnd] = $this->bounds(LeaderboardPeriod::Month, $start);
         if ($start->equalTo($monthlyStart) && $end->equalTo($monthlyEnd)) {
-            return $this->ranked(app(MonthlyDealerScores::class)->scores($this->dealerScores($start, $end), $monthlyStart),
-                ['id', 'name', 'code', 'score', 'raw_score', 'penalty_points', 'net_score', 'display_score']);
+            return $this->monthlyDealers($start, $end);
         }
 
         return $this->ranked($this->dealerScores($start, $end), ['id', 'name', 'code', 'score']);
+    }
+
+    /** Also used to replay the previous calendar with its original ledger scope. */
+    public function monthlyDealers(CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return $this->ranked(app(MonthlyDealerScores::class)->scores($this->dealerScores($start, $end), CompetitionTime::local($start)),
+            ['id', 'name', 'code', 'score', 'raw_score', 'penalty_points', 'net_score', 'display_score']);
     }
 
     private function ranked(Builder $scores, array $columns): Builder
@@ -86,7 +95,7 @@ class LeaderboardService
             ->groupBy('dealers.id', 'dealers.name', 'dealers.code');
     }
 
-    private function approvedSubmissions(?CarbonImmutable $start, ?CarbonImmutable $end): Builder
+    public function approvedSubmissions(?CarbonImmutable $start, ?CarbonImmutable $end): Builder
     {
         if (($start === null) !== ($end === null) || ($start !== null && $start >= $end)) {
             throw new InvalidArgumentException('Leaderboard range requires both boundaries and a positive duration.');

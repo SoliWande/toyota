@@ -141,7 +141,7 @@ class CampaignRulesTest extends TestCase
             $xpath = $this->xpath($html);
             $this->assertGreaterThan(0, $xpath->query('//a[@href="'.route('campaign.rules').'" and @target="_blank" and @rel="noopener noreferrer"]')->length);
             $this->assertSame(0, $xpath->query('//a[@href="#" or starts-with(@href,"javascript:")]')->length);
-            $this->assertSame(1, $xpath->query('//a[@href="https://legal.example.invalid/privacy"]')->length);
+            $this->assertSame(1, $xpath->query('//footer//a[@href="'.route('campaign.privacy').'"]')->length);
         }
         $this->assertTrue(str_contains($views[0], 'https://legal.example.invalid/data-consent'));
         $this->assertStringContainsString('Tôi đồng ý cho Toyota Việt Nam và Ô tô Sài Gòn dùng thông tin trên để xác nhận tham gia cộng đồng.', $views[0]);

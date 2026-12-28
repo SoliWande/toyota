@@ -15,7 +15,7 @@ class DealerRegistrationSuccessPresentationTest extends TestCase
         $this->withoutVite();
         $dealer = (new Dealer)->forceFill(['slug' => 'synthetic-dealer', 'name' => 'Synthetic Dealer', 'is_active' => true]);
         foreach (['pending', 'approved', 'rejected'] as $status) {
-            $confirmation = ['status' => $status, 'customer_name' => 'SYNTHETIC_PRIVATE_NAME',
+            $confirmation = ['status' => $status, 'group_url' => 'https://web.facebook.com/groups/toyotavnveloz', 'customer_name' => 'SYNTHETIC_PRIVATE_NAME',
                 'vehicle_description' => 'SYNTHETIC_PRIVATE_VEHICLE', 'phone' => '0990000007', 'license_plate' => '51K98765'];
             $html = view('dealers.registration.success', compact('dealer', 'confirmation'))->render();
             $dom = new DOMDocument;
@@ -34,7 +34,7 @@ class DealerRegistrationSuccessPresentationTest extends TestCase
             $links = $xpath->query('//div[@class="dr-group-action"]/a');
             $this->assertSame(1, $links->length);
             $link = $links->item(0);
-            $this->assertSame('https://www.facebook.com/groups/376631239337942', rtrim($link->getAttribute('href'), '/'));
+            $this->assertSame('https://web.facebook.com/groups/toyotavnveloz', rtrim($link->getAttribute('href'), '/'));
             $this->assertSame('_blank', $link->getAttribute('target'));
             $this->assertSame('noopener noreferrer', $link->getAttribute('rel'));
             $this->assertFalse($link->hasAttribute('aria-disabled'));

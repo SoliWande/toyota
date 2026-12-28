@@ -42,7 +42,14 @@ final class AwardPublicationReadiness
                 return ['award_id' => $awardId, 'status' => 'draft', 'can_publish' => false, 'blockers' => ['weekly_publication_contract_missing']];
             }
             $preview = $this->results->preview($award);
-            $month = $award->period_start->format('Y-m');
+            $month = CompetitionTime::local($award->period_start)->format('Y-m');
+            $start = CompetitionTime::month($month);
+            if (! $start->equalTo($award->period_start) || ! $start->addMonth()->equalTo($award->period_end)
+                || Award::where('period_type', AwardPeriod::Monthly)->whereKeyNot($awardId)
+                    ->where('period_start', '>=', CompetitionTime::storage($start))
+                    ->where('period_start', '<', CompetitionTime::storage($start->addMonth()))->exists()) {
+                return ['award_id' => $awardId, 'status' => 'draft', 'can_publish' => false, 'blockers' => ['calendar_conflict']];
+            }
             $now = $this->clock->now();
             $blockers = [];
             if ($now < $award->period_end) {

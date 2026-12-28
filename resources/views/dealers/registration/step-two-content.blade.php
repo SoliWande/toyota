@@ -11,10 +11,10 @@
         'ward_code' => ['Vui lòng chọn Phường/Xã.', 'Vui lòng chọn Phường/Xã.'],
         'address_line' => ['Vui lòng nhập địa chỉ chi tiết.', 'Địa chỉ chi tiết không được vượt quá 500 ký tự.'],
         'vehicle_description' => ['Vui lòng chọn dòng xe.', 'Vui lòng chọn dòng xe.'],
-        'license_plate' => ['Vui lòng nhập biển số xe.', 'Biển số xe không hợp lệ.'],
+        'license_plate' => ['Vui lòng nhập biển số xe.', \App\Rules\CustomerLicensePlate::MESSAGE],
         'first_registration_year' => ['Vui lòng chọn năm đăng ký lần đầu.', 'Năm đăng ký không hợp lệ.'],
         'odo' => ['Vui lòng nhập số km hợp lệ.', 'Vui lòng nhập số km hợp lệ.'],
-        'facebook_url' => ['Vui lòng nhập liên kết Facebook cá nhân.', 'Link chưa đúng. Dán link trang cá nhân, dạng facebook.com/...'],
+        'facebook_url' => ['Vui lòng nhập liên kết Facebook cá nhân.', \App\Rules\CustomerFacebookProfile::MESSAGE],
         'consent' => ['Bạn cần đồng ý điều khoản để gửi đăng ký.', 'Bạn cần đồng ý điều khoản để gửi đăng ký.'],
     ];
     foreach ($validationErrors as $field => $messages) {

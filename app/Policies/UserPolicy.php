@@ -14,6 +14,24 @@ class UserPolicy
         return $actor->can('viewAny', Dealer::class);
     }
 
+    public function overrideStaffApproval(User $actor, User $target): bool
+    {
+        return $this->reviewDealerRegistrations($actor) && $target->role === UserRole::Sales
+            && $target->dealer_id !== null && $actor->id !== $target->id;
+    }
+
+    public function remindStaffManager(User $actor, User $target): bool
+    {
+        if (! $this->overrideStaffApproval($actor, $target) || $target->status !== UserStatus::Pending
+            || ! $target->dealer?->is_active) {
+            return false;
+        }
+
+        $manager = $target->dealer->manager;
+
+        return $manager?->status === UserStatus::Active && filter_var($manager->email, FILTER_VALIDATE_EMAIL);
+    }
+
     public function manageStaff(User $actor, User $target): bool
     {
         return $actor->id !== $target->id && $actor->role === UserRole::Dealer && $actor->status === UserStatus::Active

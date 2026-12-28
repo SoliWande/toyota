@@ -64,7 +64,7 @@ class MonthlyDashboardTest extends TestCase
             CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => '2026-11-01 00:00:00']);
             CustomerSubmission::factory()->create(['sales_id' => $sales->id]);
             CustomerSubmission::factory()->rejected()->create(['sales_id' => $sales->id]);
-            CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => '2026-10-31 23:59:59', 'reviewed_at' => now()]);
+            CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => '2026-10-31 16:59:59', 'reviewed_at' => now()]);
         }
         $original = $first->dealer_id;
         $first->forceFill(['dealer_id' => $second->dealer_id])->save();

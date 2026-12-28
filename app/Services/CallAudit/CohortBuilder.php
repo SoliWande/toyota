@@ -4,6 +4,7 @@ namespace App\Services\CallAudit;
 
 use App\Enums\LeaderboardPeriod;
 use App\Models\CustomerSubmission;
+use App\Services\CompetitionTime;
 use App\Services\DemoSubmissionScope;
 use App\Services\FacebookUrlNormalizer;
 use App\Services\LeaderboardService;
@@ -34,9 +35,9 @@ final class CohortBuilder
     {
         return DB::transaction(function () use ($month) {
             [$start, $end] = $this->leaderboard->bounds(LeaderboardPeriod::Month, $month);
-            $context = ['monthly_scope_key' => $start->format('Y-m'), 'period_start' => $start->format('Y-m-d H:i:s'),
-                'period_end' => $end->format('Y-m-d H:i:s'), 'calendar_zone' => config('app.timezone'),
-                'calendar_version' => 'leaderboard_current_v1', 'observed_at' => CarbonImmutable::now()->format('Y-m-d H:i:s.u'),
+            $context = ['monthly_scope_key' => CompetitionTime::local($start)->format('Y-m'), 'period_start' => $start->format('Y-m-d H:i:s'),
+                'period_end' => $end->format('Y-m-d H:i:s'), 'calendar_zone' => config('app.business_timezone'),
+                'calendar_version' => 'leaderboard_vietnam_v2', 'observed_at' => CarbonImmutable::now()->format('Y-m-d H:i:s.u'),
                 'eligibility_policy_version' => self::VERSION,
                 'phone_policy_version' => PhoneEligibility::VERSION, 'fingerprint_version' => SourceFingerprint::VERSION,
                 'fingerprint_key_id' => $this->fingerprints->keyId()];

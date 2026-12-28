@@ -39,6 +39,34 @@ class AdminSubmissionInlineTest extends TestCase
             'consented_at' => now(), 'consent_version' => config('dealer.consent_version')]);
     }
 
+    public function test_admin_cannot_submit_a_masked_plate_or_a_short_qr_profile(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $target = CustomerSubmission::factory()->create();
+        $before = $target->fresh()->getRawOriginal();
+        $this->patchJson(route('admin.submissions.update', $target), $this->payload($target, [
+            'license_plate' => '51D-123.XX', 'customer_name' => 'Changed',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('license_plate');
+        $this->assertSame($before, $target->fresh()->getRawOriginal());
+        $this->assertSame(0, SubmissionEdit::count());
+        $qr = $this->qr();
+        $this->postJson(route('admin.submissions.approve', $qr), ['verified_facebook_url' => 'facebook.com/h'])
+            ->assertUnprocessable()->assertJsonValidationErrors('verified_facebook_url');
+        $this->assertNull($qr->fresh()->facebook_url);
+        $this->assertSame(0, ModerationReview::count());
+    }
+
+    public function test_admin_can_supply_a_valid_qr_profile_without_scheme(): void
+    {
+        $qr = $this->qr();
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.submissions.approve', $qr), ['verified_facebook_url' => 'facebook.com/verified.customer'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('https://facebook.com/verified.customer', $qr->refresh()->facebook_url);
+        $this->assertSame('approved', $qr->status->value);
+    }
+
     public function test_queue_renders_selected_phone_and_historical_attribution_with_scoped_mutation_controls(): void
     {
         $sales = User::factory()->active()->create();

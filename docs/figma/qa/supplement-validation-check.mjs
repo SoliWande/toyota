@@ -8,14 +8,14 @@ let submits = 0;
 const events = {}; const inputEvents = {}; const pageEvents = {};
 globalThis.window = { addEventListener(type, callback) { pageEvents[type] = callback; } };
 globalThis.HTMLFormElement = class { submit() { submits++; } };
-const input = { name:'facebook_profile_url', value:'', type:'url', disabled:false, attrs:{},
+const input = { name:'facebook_profile_url', value:'', type:'text', disabled:false, attrs:{},
     setAttribute(name, value) { this.attrs[name] = value; }, getAttribute(name) { return this.attrs[name]; },
     addEventListener(type, callback) { inputEvents[type] = callback; }, focus() { focus = this.name; } };
 const elements = [input]; elements.namedItem = (name) => elements.find((node) => node.name === name);
 const output = { dataset:{ errorFor:'facebook_profile_url' }, textContent:'', hidden:true };
 const button = { disabled:false }; const loading = { hidden:true };
 const form = { elements, dataset:{}, attrs:{},
-    querySelector(selector) { return selector === '[type=submit]' ? button : loading; },
+    querySelector(selector) { return selector === '[type=submit]' ? button : selector === '[data-supplement-loading]' ? loading : null; },
     querySelectorAll(selector) { return selector === '[data-error-for]' ? [output] : elements; },
     addEventListener(type, callback) { events[type] = callback; },
     setAttribute(name, value) { this.attrs[name] = value; }, removeAttribute(name) { delete this.attrs[name]; } };
@@ -29,10 +29,12 @@ events.submit({ preventDefault() {} });
 assert.equal(output.textContent, 'Vui lòng nhập liên kết Facebook cá nhân.');
 assert.equal(focus, 'facebook_profile_url');
 assert.equal(input.attrs['aria-invalid'], 'true');
-for (const value of ['javascript:alert(1)', 'facebook.com/synthetic.customer', 'https://facebook.com/groups/synthetic', 'https://example.invalid/synthetic']) {
+for (const value of ['javascript:alert(1)', 'https://facebook.com/groups/synthetic', 'https://example.invalid/synthetic']) {
     input.value = value;
-    assert.equal(collectSupplementErrors(form).facebook_profile_url, 'Liên kết Facebook không hợp lệ.');
+    assert.equal(collectSupplementErrors(form).facebook_profile_url, 'Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.');
 }
+input.value = 'facebook.com/synthetic.customer';
+assert.deepEqual(collectSupplementErrors(form), {});
 input.value = 'https://facebook.com/synthetic.customer'; inputEvents.input();
 assert.equal(output.hidden, true); assert.equal(input.attrs['aria-invalid'], 'false');
 events.submit({ preventDefault() {} }); events.submit({ preventDefault() {} });

@@ -56,7 +56,7 @@ class SalesPublicProfileTest extends TestCase
     {
         $this->travelTo(now()->setDate(2026, 1, 15));
         $sales = User::factory()->active()->create();
-        foreach (['2026-01-01 00:00:00', '2025-11-30 23:59:59', '2025-10-31 23:59:59'] as $time) {
+        foreach (['2026-01-01 00:00:00', '2025-11-30 16:59:59', '2025-10-31 16:59:59'] as $time) {
             CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => $time, 'reviewed_at' => now()]);
         }
         CustomerSubmission::factory()->create(['sales_id' => $sales->id]);

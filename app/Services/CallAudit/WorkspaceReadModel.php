@@ -6,6 +6,7 @@ use App\Models\CallAuditBatch;
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\User;
+use App\Services\CompetitionTime;
 use App\Services\SubmissionVerification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -81,7 +82,7 @@ final class WorkspaceReadModel
             if ($verification->evidencedProgress($source, $evidence) === 'member') {
                 $at = DB::table('submission_verification_audits')->where('submission_id', $source->id)
                     ->where('action', 'group')->orderByDesc('id')->value('created_at');
-                $verified = $at ? CarbonImmutable::parse($at, config('app.timezone'))->format('d/m') : null;
+                $verified = $at ? CompetitionTime::local(CarbonImmutable::parse($at, config('app.timezone')))->format('d/m') : null;
             }
             $latest = $item->attempts()->orderByDesc('attempt_no')->first(['answer_1', 'answer_2', 'answer_3']);
             $vehiclePhrase = str_starts_with(mb_strtolower($vehicle), 'toyota ') ? $vehicle : 'Toyota '.$vehicle;

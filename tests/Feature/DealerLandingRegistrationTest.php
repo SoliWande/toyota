@@ -98,6 +98,7 @@ class DealerLandingRegistrationTest extends TestCase
             'dealer spoof' => ['dealer_id', 999], 'sales spoof' => ['sales_id', 999],
             'source spoof' => ['source', 'sales'], 'approved spoof' => ['status', 'approved'],
             'reviewer spoof' => ['reviewed_by', 1], 'points spoof' => ['points', 999],
+            'plate spoof' => ['license_plate', '51D-xxx.xx'],
             'identity spoof' => ['facebook_url', 'https://facebook.com/spoofed.profile'],
             'consent time spoof' => ['consented_at', '2020-01-01'],
         ];

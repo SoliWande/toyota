@@ -4,11 +4,14 @@ namespace App\Actions;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Mail\StaffAccountApproved;
 use App\Models\Dealer;
 use App\Models\ModerationReview;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 final class ReviewAccountRegistration
@@ -21,12 +24,16 @@ final class ReviewAccountRegistration
             $actor = $users->get($actor->id);
             $target = $users->get($target->id);
             abort_unless($actor && $target, 403);
-            Gate::forUser($actor)->authorize(in_array($action, ['approve', 'reject'], true) ? 'reviewRegistration' : 'manageStaff', $target);
+            Gate::forUser($actor)->authorize(match ($action) {
+                'override' => 'overrideStaffApproval',
+                'approve', 'reject' => 'reviewRegistration',
+                default => 'manageStaff',
+            }, $target);
             if ($target->dealer_id !== $dealer->id || ! $dealer->is_active) {
                 throw ValidationException::withMessages(['action' => 'Đại lý đã thay đổi hoặc ngừng nhận đăng ký.']);
             }
             [$from, $to] = match ($action) {
-                'approve' => [UserStatus::Pending, UserStatus::Active], 'reject' => [UserStatus::Pending, UserStatus::Rejected],
+                'approve', 'override' => [UserStatus::Pending, UserStatus::Active], 'reject' => [UserStatus::Pending, UserStatus::Rejected],
                 'block' => [UserStatus::Active, UserStatus::Blocked], 'reactivate' => [UserStatus::Blocked, UserStatus::Active],
                 default => throw ValidationException::withMessages(['action' => 'Thao tác không hợp lệ.']),
             };
@@ -38,6 +45,18 @@ final class ReviewAccountRegistration
             $review = new ModerationReview;
             $review->forceFill(['sales_id' => $target->id, 'reviewed_by' => $actor->id, 'from_status' => $from->value, 'to_status' => $to->value,
                 'rejection_reason' => $reason, 'reviewed_at' => $target->reviewed_at])->save();
+
+            if ($target->role === UserRole::Sales && $from === UserStatus::Pending && $to === UserStatus::Active) {
+                DB::afterCommit(static function () use ($target, $dealer, $review) {
+                    try {
+                        Mail::to($target->email)->send(new StaffAccountApproved($target->name, $dealer->name));
+                    } catch (\Throwable $error) {
+                        Log::error('Staff approval email failed.', [
+                            'review_id' => $review->id, 'sales_id' => $target->id, 'exception_type' => $error::class,
+                        ]);
+                    }
+                });
+            }
         }, 3);
     }
 

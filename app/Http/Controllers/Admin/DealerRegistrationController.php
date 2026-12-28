@@ -7,12 +7,16 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReviewDealerRegistrationRequest;
+use App\Http\Requests\Admin\StaffApprovalRequest;
 use App\Models\User;
+use App\Notifications\StaffApprovalReminder;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class DealerRegistrationController extends Controller
 {
@@ -26,11 +30,10 @@ class DealerRegistrationController extends Controller
         $pending = User::where('role', UserRole::Dealer->value)->where('status', UserStatus::Pending->value);
         // Same operational clock as C01: latest account resubmission, falling back to initial registration.
         $waitingSince = "COALESCE((SELECT MAX(reviewed_at) FROM moderation_reviews WHERE sales_id = users.id AND customer_submission_id IS NULL AND to_status = 'pending'), users.created_at)";
-        $overdueSales = User::where('role', UserRole::Sales->value)->where('status', UserStatus::Pending->value)
-            ->select(['id', 'name', 'dealer_id'])->selectRaw($waitingSince.' AS waiting_since')
-            ->whereRaw($waitingSince.' < ?', [$now->subDays(3)->format('Y-m-d H:i:s')])
+        $pendingSales = User::where('role', UserRole::Sales->value)->where('status', UserStatus::Pending->value)
+            ->select(['id', 'name', 'dealer_id', 'role', 'status'])->selectRaw($waitingSince.' AS waiting_since')
             ->with(['dealer.manager' => $manager])->orderBy('waiting_since')->orderBy('id')->get();
-        foreach ($overdueSales as $sales) {
+        foreach ($pendingSales as $sales) {
             $sales->waiting_days = (int) CarbonImmutable::parse($sales->waiting_since, config('app.timezone'))->diffInDays($now);
         }
 
@@ -39,8 +42,28 @@ class DealerRegistrationController extends Controller
             'pendingCount' => (clone $pending)->count(),
             // Repeat the designed card for every pending account; no invented pagination controls.
             'accounts' => $tab === 'pending' ? $pending->with(['dealer.manager' => $manager])->orderBy('id')->get() : collect(),
-            'overdueSales' => $overdueSales,
+            'pendingSales' => $pendingSales,
         ]);
+    }
+
+    public function staff(StaffApprovalRequest $request, User $account, string $action, ReviewAccountRegistration $review): JsonResponse|RedirectResponse
+    {
+        if ($action === 'override') {
+            $review->execute($request->user(), $account, 'override');
+            $message = 'Đã duyệt thay cho '.$account->name.'.';
+        } else {
+            if (! $request->user()->can('remindStaffManager', $account)) {
+                throw ValidationException::withMessages(['action' => 'Không còn yêu cầu chờ duyệt hoặc chưa có quản lý hợp lệ.']);
+            }
+            try {
+                $account->dealer->manager->notify(new StaffApprovalReminder);
+            } catch (TransportExceptionInterface|\InvalidArgumentException $error) {
+                throw ValidationException::withMessages(['action' => 'Không thể gửi email nhắc quản lý. Vui lòng thử lại sau.']);
+            }
+            $message = 'Đã chuyển yêu cầu nhắc quản lý đến hệ thống gửi thư.';
+        }
+
+        return $request->expectsJson() ? response()->json(['message' => $message]) : back()->with('success', $message);
     }
 
     public function review(ReviewDealerRegistrationRequest $request, User $account, string $action, ReviewAccountRegistration $review): JsonResponse|RedirectResponse

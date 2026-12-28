@@ -27,7 +27,8 @@
     @if ($submission->source === 'dealer_qr')
         <div class="rounded-xl bg-amber-50 p-4">
             <label for="facebook-{{ $submission->id }}" class="text-sm font-semibold">Facebook cá nhân đã được Admin xác minh (bắt buộc khi duyệt đăng ký QR)</label>
-            <input id="facebook-{{ $submission->id }}" name="verified_facebook_url" type="url" maxlength="2048" value="{{ $oldText('verified_facebook_url') }}" class="form-input" autocomplete="off">
+            <input id="facebook-{{ $submission->id }}" name="verified_facebook_url" type="text" inputmode="url" aria-describedby="facebook-error-{{ $submission->id }}" maxlength="2048" value="{{ $oldText('verified_facebook_url') }}" class="form-input" autocomplete="off">
+            <p id="facebook-error-{{ $submission->id }}" class="mt-1 text-sm text-red-700" role="alert" @if (!$restoreInput || !$errors->has('verified_facebook_url')) hidden @endif>{{ $restoreInput ? $errors->first('verified_facebook_url') : '' }}</p>
             <p class="mt-2 text-xs leading-5">Kiểm tra danh tính và thành viên Facebook trước khi duyệt. Đăng ký QR không cộng điểm cho Sales.</p>
         </div>
     @endif

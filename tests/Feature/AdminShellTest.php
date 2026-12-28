@@ -44,7 +44,7 @@ class AdminShellTest extends TestCase
         ];
         foreach ($pages as [$route, $parameter, $content]) {
             $response = $this->get(route($route, $parameter))->assertOk()->assertSee($content)
-                ->assertSee('class="ad-admin"', false)->assertSee('Giờ Việt Nam (UTC+7)')
+                ->assertSee('class="ad-admin"', false)->assertSee('Giờ Việt Nam (GMT+7)')
                 ->assertSee('Đăng xuất')->assertSee('action="'.route('logout').'"', false)
                 ->assertSee('Tra SĐT vào group')->assertSee('Kiểm tra ngẫu nhiên')
                 ->assertDontSee('href="#"', false)

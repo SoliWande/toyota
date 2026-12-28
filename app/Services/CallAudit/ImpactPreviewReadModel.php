@@ -7,6 +7,7 @@ use App\Models\Award;
 use App\Models\CallAuditBatch;
 use App\Models\User;
 use App\Services\AwardResults;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -26,7 +27,7 @@ final class ImpactPreviewReadModel
                 throw new AuthorizationException;
             }
             [$start, $end] = $this->leaderboard->bounds(LeaderboardPeriod::Month,
-                CarbonImmutable::createFromFormat('!Y-m', $filters['month'], config('app.timezone')));
+                CompetitionTime::month($filters['month']));
             $now = $this->clock->now();
             $batches = CallAuditBatch::where('monthly_scope_key', $filters['month'])
                 ->whereIn('purpose', ['general_audit', 'award_top3'])->where('lifecycle_state', 'frozen')->whereNotNull('frozen_at')
@@ -98,8 +99,8 @@ final class ImpactPreviewReadModel
 
             return ['data' => array_values($candidates),
                 'scope' => ['month' => $filters['month'], 'purpose' => $filters['purpose'] ?? null,
-                    'period_start' => $start->toIso8601String(), 'period_end_exclusive' => $end->toIso8601String(),
-                    'observed_at' => $now->toIso8601String(), 'award_scope' => 'monthly_exact_bounds'],
+                    'period_start' => CompetitionTime::local($start)->toIso8601String(), 'period_end_exclusive' => CompetitionTime::local($end)->toIso8601String(),
+                    'observed_at' => CompetitionTime::local($now)->toIso8601String(), 'award_scope' => 'monthly_exact_bounds'],
                 'counts' => ['candidate_count' => count($candidates), 'confirmed_evidence_count' => count($evidence),
                     'general_audit_evidence_count' => count(array_filter($evidence, fn ($row) => $row['purpose'] === 'general_audit')),
                     'award_top3_evidence_count' => count(array_filter($evidence, fn ($row) => $row['purpose'] === 'award_top3'))],

@@ -85,7 +85,7 @@ class RegistrationBusinessIntegrationTest extends TestCase
             $page = $this->get(route('dealers.registrations.success', $dealer->slug))->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private');
             $this->assertTrue(str_contains($page->getContent(), 'Đăng ký thành công!'));
-            $this->assertTrue(str_contains($page->getContent(), 'href="'.config('dealer-registration.group_url').'"'));
+            $this->assertTrue(str_contains($page->getContent(), 'href="https://web.facebook.com/groups/376631239337942"'));
         }
         $this->assertSame($count + 1, CustomerSubmission::count());
 

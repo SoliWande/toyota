@@ -4,8 +4,8 @@ namespace App\Services\CallAudit;
 
 use App\Enums\LeaderboardPeriod;
 use App\Models\User;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class PenaltySimulationReadModel
@@ -18,7 +18,7 @@ final class PenaltySimulationReadModel
             // P09P verifies fresh authorization and every included E1/E2 evidence in this same snapshot.
             $impact = $this->impact->read($actor, ['month' => $month]);
             [$start, $end] = $this->leaderboard->bounds(LeaderboardPeriod::Month,
-                CarbonImmutable::createFromFormat('!Y-m', $month, config('app.timezone')));
+                CompetitionTime::month($month));
             $dealers = $this->baseline($this->leaderboard->dealerScores($start, $end));
             $sales = $this->baseline($this->leaderboard->salesScores($start, $end), true);
             $dealerDeductions = [];

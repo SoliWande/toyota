@@ -14,7 +14,7 @@
                 </nav>
             </div>
             <div class="wc-lb-meta">
-                <p><img src="{{ asset('competition/leaderboard/calendar.svg') }}" width="16" height="16" alt="" aria-hidden="true"><span>@if ($bounds[0]){{ $bounds[0]->format('d/m/Y') }} – {{ $bounds[1]->subDay()->format('d/m/Y') }}@else{{ $period->label() }}@endif · {{ in_array(config('app.timezone'), ['Asia/Ho_Chi_Minh', 'Asia/Saigon'], true) ? 'Giờ Việt Nam' : 'Múi giờ '.config('app.timezone') }}</span></p>
+                <p><img src="{{ asset('competition/leaderboard/calendar.svg') }}" width="16" height="16" alt="" aria-hidden="true"><span>@if ($bounds[0]){{ $bounds[0]->format('d/m/Y') }} – {{ $bounds[1]->subDay()->format('d/m/Y') }}@else{{ $period->label() }}@endif · {{ \App\Services\CompetitionTime::LABEL }}</span></p>
                 <p><img class="wc-lb-desktop" src="{{ asset('competition/leaderboard/info.svg') }}" width="16" height="16" alt="" aria-hidden="true"><img class="wc-lb-mobile" src="{{ asset('competition/leaderboard/info-mobile.svg') }}" width="16" height="16" alt="" aria-hidden="true"><span>Bằng điểm: đại lý đạt điểm sớm hơn xếp trên.</span></p>
             </div>
         </section>

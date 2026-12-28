@@ -78,7 +78,10 @@
     .dr-site.dr-rules-page .dr-header-row { width:100%; padding-inline:8px 12px; gap:4px; }
     .dr-site.dr-rules-page .dr-mobile-topbar { gap:4px; font-size:16px; line-height:24px; }
     .dr-site.dr-rules-page .dr-mobile-topbar>span { display:grid; place-items:center; width:44px; height:44px; flex:none; }
-    .dr-site.dr-rules-page .dr-footer { display:none; }
+    .dr-site.dr-rules-page .dr-footer { padding:32px 0 40px; }
+    .dr-site.dr-rules-page .dr-footer-row { flex-direction:column; text-align:center; }
+    .dr-site.dr-rules-page .dr-footer-row>p { flex:none; }
+    .dr-site.dr-rules-page .dr-footer-row>:not(p,.privacy-link) { display:none; }
     .dr-site .dr-full-rules { width:calc(100% - 40px); padding-block:24px 48px; }
     .dr-site .dr-rules-heading { gap:8px; margin-bottom:8px; }
     .dr-site .dr-rules-heading h1 { font-size:24px; font-weight:700; line-height:1.3; letter-spacing:0; }

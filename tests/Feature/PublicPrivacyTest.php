@@ -193,7 +193,7 @@ class PublicPrivacyTest extends TestCase
             'sanctum/csrf-cookie', '_ignition/health-check',
             // Existing read-only campaign/registration pages. Keep an explicit
             // allowlist: deriving it from the router would hide accidental exposure.
-            'chuong-trinh/the-le', '{slug}/registrations/lookup',
+            'chuong-trinh/the-le', 'bao-mat-thong-tin', '{slug}/registrations/lookup',
             '{slug}/registrations/lookup/supplemented', '{slug}/registrations/step-two',
             '{slug}/registrations/success'];
         if (app()->environment(['local', 'testing'])) {

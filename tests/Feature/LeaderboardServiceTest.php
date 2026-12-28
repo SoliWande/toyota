@@ -144,11 +144,11 @@ class LeaderboardServiceTest extends TestCase
     public function test_current_week_uses_monday_start_and_next_monday_exclusive(): void
     {
         $sales = User::factory()->active()->create();
-        foreach (['2026-09-28 00:00:00', '2026-10-04 23:59:59', '2026-09-27 23:59:59', '2026-10-05 00:00:00'] as $time) {
+        foreach (['2026-09-27 17:00:00', '2026-10-04 16:59:59', '2026-09-27 16:59:59', '2026-10-04 17:00:00'] as $time) {
             CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => $time, 'reviewed_at' => '2026-10-10 12:00:00']);
         }
         $service = app(LeaderboardService::class);
-        foreach (['2026-09-28 00:00:00', '2026-10-04 23:59:59'] as $instant) {
+        foreach (['2026-09-27 17:00:00', '2026-10-04 16:59:59'] as $instant) {
             $at = CarbonImmutable::parse($instant, config('app.timezone'));
             $this->assertSame(2, (int) $service->sales(LeaderboardPeriod::Week, $at)->first()->score);
             $this->assertSame(2, (int) $service->dealers(LeaderboardPeriod::Week, $at)->first()->score);
@@ -157,9 +157,9 @@ class LeaderboardServiceTest extends TestCase
 
     public function test_current_month_late_approval_remains_in_original_month_and_all_time(): void
     {
-        CustomerSubmission::factory()->approved()->create(['submitted_at' => '2026-10-31 23:59:59', 'reviewed_at' => '2026-11-02 12:00:00']);
+        CustomerSubmission::factory()->approved()->create(['submitted_at' => '2026-10-31 16:59:59', 'reviewed_at' => '2026-11-02 12:00:00']);
         $service = app(LeaderboardService::class);
-        $october = CarbonImmutable::parse('2026-10-31 23:59:59', config('app.timezone'));
+        $october = CarbonImmutable::parse('2026-10-31 16:59:59', config('app.timezone'));
         $november = $october->addSecond();
         $this->assertSame(1, (int) $service->sales(LeaderboardPeriod::Month, $october)->first()->score);
         $this->assertSame(1, (int) $service->dealers(LeaderboardPeriod::Month, $october)->first()->score);

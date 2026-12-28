@@ -14,9 +14,9 @@ class LeaderboardPeriodTest extends TestCase
     public function test_calendar_boundaries(LeaderboardPeriod $period, string $instant, string $expectedStart, string $expectedEnd): void
     {
         config(['app.timezone' => 'UTC']);
-        [$start, $end] = app(LeaderboardService::class)->bounds($period, CarbonImmutable::parse($instant, 'UTC'));
-        $this->assertSame($expectedStart, $start->format('Y-m-d H:i:s'));
-        $this->assertSame($expectedEnd, $end->format('Y-m-d H:i:s'));
+        [$start, $end] = app(LeaderboardService::class)->bounds($period, CarbonImmutable::parse($instant, 'Asia/Ho_Chi_Minh'));
+        $this->assertSame($expectedStart, $start->setTimezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s'));
+        $this->assertSame($expectedEnd, $end->setTimezone('Asia/Ho_Chi_Minh')->format('Y-m-d H:i:s'));
     }
 
     public static function boundaries(): array

@@ -6,7 +6,7 @@
         <div class="wc-aw-panel-heading">
             <p>KỲ VINH DANH</p>
             <h2 id="award-period-heading"><x-competition.award-period :award="$award" /></h2>
-            <p class="wc-aw-published">Công bố <time datetime="{{ $award->published_at->toIso8601String() }}" title="{{ $award->published_at->format('d/m/Y H:i') }}">{{ $award->published_at->format('d/m/Y') }}</time> · {{ in_array(config('app.timezone'), ['Asia/Ho_Chi_Minh', 'Asia/Saigon'], true) ? 'Giờ Việt Nam' : 'Múi giờ '.config('app.timezone') }}</p>
+            <p class="wc-aw-published">Công bố <time datetime="{{ $award->published_at->toIso8601String() }}" title="{{ \App\Services\CompetitionTime::local($award->published_at)->format('d/m/Y H:i') }}">{{ \App\Services\CompetitionTime::local($award->published_at)->format('d/m/Y') }}</time> · {{ \App\Services\CompetitionTime::LABEL }}</p>
         </div>
         <div class="wc-aw-winners" aria-label="Đại lý được vinh danh">
             @foreach ($award->winners as $winner)

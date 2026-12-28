@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerSubmission;
-use App\Services\FacebookUrlNormalizer;
+use App\Rules\CustomerFacebookProfile;
 use App\Services\RegistrationLookup;
 use App\Services\RegistrationLookupStateResolver;
 use App\Services\SubmissionVerification;
@@ -27,15 +27,9 @@ final class RegistrationSupplementController extends Controller
         abort_unless($submission->dealer_id === $dealer->id, 403);
         $validator = Validator::make($request->all(), [
             'supplement_key' => ['required', 'uuid'], 'verification_version' => ['required', 'string', 'size:64'],
-            'facebook_profile_url' => ['bail', 'required', 'string', 'max:2048', function ($attribute, $value, $fail) {
-                try {
-                    app(FacebookUrlNormalizer::class)->normalize($value);
-                } catch (\InvalidArgumentException) {
-                    $fail('Liên kết Facebook không hợp lệ.');
-                }
-            }], 'website' => ['nullable', 'string', 'max:0'],
-        ], ['facebook_profile_url.required' => 'Vui lòng nhập liên kết Facebook cá nhân.',
-            'facebook_profile_url.*' => 'Liên kết Facebook không hợp lệ.']);
+            'facebook_profile_url' => ['bail', 'required', new CustomerFacebookProfile],
+            'website' => ['nullable', 'string', 'max:0'],
+        ], ['facebook_profile_url.required' => 'Vui lòng nhập liên kết Facebook cá nhân.']);
         $validator->after(function ($validator) use ($request) {
             if (array_diff(array_keys($request->all()), ['supplement_key', 'verification_version', 'facebook_profile_url', 'website', '_token'])) {
                 $validator->errors()->add('facebook_profile_url', 'Không thể gửi bổ sung. Vui lòng kiểm tra thông tin.');
@@ -44,7 +38,7 @@ final class RegistrationSupplementController extends Controller
         $errors = $validator->fails() ? $validator->errors()->messages() : [];
         if (! $errors) {
             try {
-                $verification->respond($request, $dealer, $key, $request->string('verification_version')->toString(), $request->string('facebook_profile_url')->toString());
+                $verification->respond($request, $dealer, $key, $request->string('verification_version')->toString(), CustomerFacebookProfile::withScheme($request->input('facebook_profile_url')));
             } catch (ValidationException $e) {
                 $errors = $e->errors();
             }

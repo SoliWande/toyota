@@ -32,7 +32,7 @@
             <li class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0">
                     <a href="{{ route('sales.submissions.show', $submission) }}" class="break-words font-semibold hover:text-red-600">{{ $submission->customer_name }}</a>
-                    <p class="mt-2 text-sm text-slate-500">{{ $submission->submitted_at->format('d/m/Y H:i') }}</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ \App\Services\CompetitionTime::local($submission->submitted_at)->format('d/m/Y H:i') }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <x-submission-status :status="$submission->status" />

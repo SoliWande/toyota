@@ -18,6 +18,7 @@ use App\Services\CallAudit\ManifestCodec;
 use App\Services\CallAudit\ReproductionVerifier;
 use App\Services\CallAudit\SamplingPlanner;
 use App\Services\CallAudit\SourceFingerprint;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +60,7 @@ final class CreateAndFreezeBatch
             return FreezeResult::blocked('unsupported_snapshot_isolation');
         }
         [$start, $end] = $this->leaderboard->bounds(LeaderboardPeriod::Month, $month);
-        $intent = ['purpose' => $purpose, 'monthly_scope_key' => $start->format('Y-m'),
+        $intent = ['purpose' => $purpose, 'monthly_scope_key' => CompetitionTime::local($start)->format('Y-m'),
             'period_start' => $start->format('Y-m-d H:i:s'), 'period_end' => $end->format('Y-m-d H:i:s'),
             'award_id' => $awardId, 'generation' => 1, 'policy' => self::POLICY];
         if ($supplemental) {
@@ -97,6 +98,9 @@ final class CreateAndFreezeBatch
                 }
                 $previous = CallAuditBatch::where('purpose', $purpose)->where('monthly_scope_key', $intent['monthly_scope_key'])
                     ->orderBy('generation')->lockForUpdate()->get();
+                if ($previous->contains(fn ($batch) => ! $batch->period_start->equalTo($start) || ! $batch->period_end->equalTo($end))) {
+                    throw new FreezeBlocked('calendar_conflict');
+                }
                 $covered = [];
                 if ($supplemental) {
                     if ($purpose !== CallAuditBatch::PURPOSE_AWARD || $previous->isEmpty() || $award === null || $award->published_at !== null) {
@@ -178,7 +182,7 @@ final class CreateAndFreezeBatch
                 $batch = new CallAuditBatch;
                 $batch->forceFill(array_diff_key($intent, ['policy' => true, 'supplemental_policy' => true]) + [
                     'predecessor_batch_id' => $supplemental ? $previous->last()->id : null,
-                    'period_type' => 'monthly', 'calendar_zone' => config('app.timezone'), 'calendar_version' => $manifest['context']['calendar_version'],
+                    'period_type' => 'monthly', 'calendar_zone' => config('app.business_timezone'), 'calendar_version' => $manifest['context']['calendar_version'],
                     'approval_cutoff_at' => $asOf, 'cutoff_policy_version' => self::POLICY,
                     'eligibility_as_of' => $asOf, 'frozen_at' => $frozen, 'review_completion_evidence_encrypted' => $proof,
                     'created_by' => $actorId, 'frozen_by' => $actorId, 'policy_version' => self::POLICY,

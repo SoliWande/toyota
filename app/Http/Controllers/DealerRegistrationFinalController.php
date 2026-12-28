@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
+use App\Rules\CustomerFacebookProfile;
+use App\Rules\CustomerLicensePlate;
 use App\Services\AdministrativeDivisions;
 use App\Services\DealerRegistrationDraft;
 use App\Services\DealerRegistrationReceipt;
-use App\Services\FacebookUrlNormalizer;
 use App\Services\SubmissionIntake;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -36,9 +37,6 @@ final class DealerRegistrationFinalController extends Controller
         }
         $directory = app(AdministrativeDivisions::class);
         $input = $request->all();
-        if (is_string($input['license_plate'] ?? null)) {
-            $input['license_plate'] = SubmissionIntake::plate($input['license_plate']);
-        }
         $rules = [
             'province_code' => ['bail', 'required', 'string', Rule::in(array_column($directory->provinces(), 'code'))],
             'ward_code' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($directory, $input) {
@@ -48,16 +46,10 @@ final class DealerRegistrationFinalController extends Controller
                 }
             }],
             'address_line' => ['required', 'string', 'max:500'],
-            'license_plate' => ['bail', 'required', 'string', 'regex:/^[A-Z0-9]{3,20}$/D'],
+            'license_plate' => ['bail', 'required', new CustomerLicensePlate],
             'first_registration_year' => ['required', 'integer', 'between:1950,'.now()->year],
             'odo' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
-            'facebook_url' => ['bail', 'required', 'string', 'max:2048', function ($attribute, $value, $fail) {
-                try {
-                    app(FacebookUrlNormalizer::class)->normalize($value);
-                } catch (\InvalidArgumentException) {
-                    $fail('Liên kết Facebook không hợp lệ.');
-                }
-            }],
+            'facebook_url' => ['bail', 'required', new CustomerFacebookProfile],
             'consent' => ['required', 'accepted'], 'website' => ['nullable', 'string', 'max:0'],
             '_draft' => ['required', 'string'], '_flow' => ['required', Rule::in(['two-step'])],
         ];
@@ -100,8 +92,8 @@ final class DealerRegistrationFinalController extends Controller
                     'source' => 'dealer_qr', 'sales_id' => null, 'dealer_id' => $dealer->id, 'status' => 'pending',
                     'customer_name' => $current['values']['customer_name'], 'phone' => $current['values']['phone'],
                     'phone_normalized' => $current['values']['phone'], 'vehicle_description' => $current['values']['vehicle_description'],
-                    'license_plate' => $data['license_plate'], 'first_registration_year' => $data['first_registration_year'],
-                    'odo' => $data['odo'] ?? null, 'facebook_url' => $data['facebook_url'],
+                    'license_plate' => SubmissionIntake::plate($data['license_plate']), 'first_registration_year' => $data['first_registration_year'],
+                    'odo' => $data['odo'] ?? null, 'facebook_url' => CustomerFacebookProfile::withScheme($data['facebook_url']),
                     'province_code' => $data['province_code'], 'ward_code' => $data['ward_code'], 'address_line' => $data['address_line'],
                     'province_name' => $directory->province($data['province_code'])['name'],
                     'ward_name' => $directory->ward($data['province_code'], $data['ward_code'])['name'],

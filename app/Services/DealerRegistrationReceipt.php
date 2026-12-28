@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -27,6 +28,17 @@ final class DealerRegistrationReceipt
         }
         $record = $query->where('expires_at', '>', now())->orderByDesc('created_at')->orderByDesc('submission_id')->first();
 
-        return $record ? json_decode(Crypt::decryptString($record->confirmation), true, flags: JSON_THROW_ON_ERROR) : null;
+        if (! $record) {
+            return null;
+        }
+
+        $confirmation = json_decode(Crypt::decryptString($record->confirmation), true, flags: JSON_THROW_ON_ERROR);
+        if ($confirmation && $draftId === null) {
+            // The receipt snapshot can predate a correction to the saved vehicle.
+            $confirmation['group_url'] = CustomerSubmission::where('dealer_id', $dealer->id)
+                ->find($record->submission_id, ['vehicle_description', 'vehicle_model'])?->facebookGroupUrl();
+        }
+
+        return $confirmation;
     }
 }

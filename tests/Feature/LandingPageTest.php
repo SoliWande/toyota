@@ -26,12 +26,27 @@ class LandingPageTest extends TestCase
     public function test_landing_has_navigation_join_cta_rules_and_accessible_empty_states(): void
     {
         $this->get(route('home'))->assertOk()->assertSee('Mỗi kết nối.')
-            ->assertSee('Tham gia ngay')->assertSee(route('register'))->assertSee(route('login'))
+            ->assertDontSee('Tham gia ngay')->assertSee('Tôi là chủ xe')->assertSee('Tôi là nhân viên đại lý')->assertSee(route('login'))
             ->assertSee(route('leaderboard'))->assertSee(route('awards.index'))
             ->assertSee('id="the-le"', false)->assertSee('id="noi-dung"', false)
             ->assertSee('Bỏ qua điều hướng, đến nội dung')->assertSee('aria-label="Điều hướng mobile"', false)
             ->assertSee('Chưa có kỳ vinh danh được công bố.')
             ->assertViewHas('stats', ['dealers' => 0, 'points' => 0]);
+    }
+
+    public function test_guest_participation_links_in_hero_and_footer_open_existing_pages(): void
+    {
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$this->get(route('home'))->assertOk()->getContent());
+        $xpath = new \DOMXPath($dom);
+        foreach (['dealers.index' => ['Tôi là chủ xe', 'dealers.index'], 'register' => ['Tôi là nhân viên đại lý', 'auth.register']] as $route => [$label, $view]) {
+            foreach (['wc-hero-actions', 'wc-join-actions'] as $area) {
+                $links = $xpath->query("//div[contains(@class, '$area')]/a[normalize-space(.)='$label']");
+                $this->assertSame(1, $links->length);
+                $this->assertSame(route($route), $links->item(0)->getAttribute('href'));
+            }
+            $this->get(route($route))->assertOk()->assertViewIs($view);
+        }
     }
 
     public function test_statistics_show_active_dealers_and_valid_dealer_points_only(): void

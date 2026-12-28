@@ -42,15 +42,20 @@ class SalesPublicProfile
         $approved = DB::table('customer_submissions')->where('sales_id', $sales->id)
             ->where('source', 'sales')->where('status', SubmissionStatus::Approved->value);
         app(DemoSubmissionScope::class)->apply($approved);
-        $month = CarbonImmutable::now(config('app.timezone'))->startOfMonth();
-        // DATETIME follows the application's timezone, like LeaderboardService.
-        $counts = (clone $approved)->where('submitted_at', '>=', $month->subMonths(2)->format('Y-m-d H:i:s'))
-            ->where('submitted_at', '<', $month->addMonth()->format('Y-m-d H:i:s'))
-            ->selectRaw("DATE_FORMAT(submitted_at, '%Y-%m') AS month, COUNT(*) AS total")->groupBy('month')->pluck('total', 'month');
+        $month = CarbonImmutable::now(config('app.business_timezone'))->startOfMonth();
+        // Bucket by local calendar boundaries without depending on MySQL timezone tables.
+        $counts = clone $approved;
         $months = [];
         foreach ([0, 1, 2] as $offset) {
             $date = $month->subMonths($offset);
-            $months[] = ['label' => $date->format('m/Y'), 'count' => (int) $counts->get($date->format('Y-m'), 0)];
+            $counts->selectRaw("COUNT(CASE WHEN submitted_at >= ? AND submitted_at < ? THEN 1 END) AS m{$offset}",
+                [CompetitionTime::storage($date), CompetitionTime::storage($date->addMonth())]);
+            $months[] = ['label' => $date->format('m/Y')];
+        }
+        $totals = $counts->where('submitted_at', '>=', CompetitionTime::storage($month->subMonths(2)))
+            ->where('submitted_at', '<', CompetitionTime::storage($month->addMonth()))->first();
+        foreach (array_keys($months) as $offset) {
+            $months[$offset]['count'] = (int) $totals->{'m'.$offset};
         }
 
         // Explicit, scalar-only public projection. Never pass a User model or customer rows to Blade.

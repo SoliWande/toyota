@@ -15,8 +15,8 @@ use App\Services\AwardPublicationReadiness;
 use App\Services\CallAudit\CallCommandRejected;
 use App\Services\CallAudit\DealerPenaltyReadModel;
 use App\Services\CallAudit\ReadUnavailable;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,7 +32,7 @@ class DealerPenaltyController extends Controller
         $input = $request->validated();
 
         return $this->respond(function () use ($input, $freeze) {
-            $result = $freeze->execute($input['purpose'], CarbonImmutable::createFromFormat('!Y-m', $input['month'], config('app.timezone')),
+            $result = $freeze->execute($input['purpose'], CompetitionTime::month($input['month']),
                 $input['idempotency_key'], isset($input['award_id']) ? (int) $input['award_id'] : null)->summary;
             if ($result['status'] !== 'FROZEN') {
                 throw new CallCommandRejected($result['code']);
@@ -45,7 +45,7 @@ class DealerPenaltyController extends Controller
     public function scores(DealerPenaltyRequest $request, LeaderboardService $leaderboard)
     {
         return $this->respond(fn () => ['month' => $request->validated('month'), 'data' => $leaderboard->dealers(LeaderboardPeriod::Month,
-            CarbonImmutable::createFromFormat('!Y-m', $request->validated('month'), config('app.timezone')))->get()
+            CompetitionTime::month($request->validated('month')))->get()
             ->map(fn ($row) => ['dealer_id' => (int) $row->id, 'raw_score' => (int) $row->raw_score, 'penalty_points' => (int) $row->penalty_points,
                 'net_score' => (int) $row->net_score, 'display_score' => (int) $row->display_score, 'rank' => (int) $row->rank])->all()]);
     }

@@ -1,3 +1,5 @@
+import { facebookError, isCustomerPlate, isPersonalFacebook, plateError } from './registration-validation.js';
+
 const originalWardOptions = new WeakMap();
 document.querySelectorAll('[data-inline-editor] [name="ward_code"]').forEach((select) => {
     originalWardOptions.set(select, { html: select.innerHTML, disabled: select.disabled });
@@ -31,6 +33,24 @@ document.querySelectorAll('form[data-prevent-double-submit]').forEach((form) => 
             return;
         }
         if (!form.checkValidity()) return;
+        const plate = form.elements.namedItem('license_plate');
+        const profile = form.elements.namedItem('verified_facebook_url');
+        if (plate || (profile && !event.submitter?.hasAttribute('formaction'))) {
+            const input = plate ?? profile;
+            const error = document.getElementById(input.getAttribute('aria-describedby'));
+            const value = input.value.trim();
+            const invalid = value && !(plate ? isCustomerPlate(value) : isPersonalFacebook(value));
+            if (error) {
+                error.hidden = !invalid;
+                error.textContent = invalid ? (plate ? plateError : facebookError) : '';
+            }
+            input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+            if (invalid) {
+                event.preventDefault();
+                input.focus();
+                return;
+            }
+        }
         submitting = true;
         if (event.submitter?.hasAttribute('formaction')) form.action = event.submitter.formAction;
         form.setAttribute('aria-busy', 'true');

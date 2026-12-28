@@ -16,6 +16,7 @@ use App\Services\CallAudit\FreezeClock;
 use App\Services\CallAudit\ManifestCodec;
 use App\Services\CallAudit\ReadUnavailable;
 use App\Services\CallAudit\SourceFingerprint;
+use App\Services\CompetitionTime;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -59,7 +60,7 @@ final class PublishAuditedAward
             if ($award->published_at !== null || AwardPublication::where('award_id', $awardId)->lockForUpdate()->exists()) {
                 throw new CallCommandRejected('already_published');
             }
-            $month = $award->period_start->format('Y-m');
+            $month = CompetitionTime::local($award->period_start)->format('Y-m');
             $batches = CallAuditBatch::where('monthly_scope_key', $month)->orderBy('id')->lockForUpdate()->get();
             $sources = CustomerSubmission::where('submitted_at', '>=', $award->period_start)->where('submitted_at', '<', $award->period_end)
                 ->orderBy('id')->lockForUpdate()->get();

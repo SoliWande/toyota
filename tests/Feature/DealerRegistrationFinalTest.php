@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AdministrativeDivisions;
 use App\Services\LeaderboardService;
 use App\Services\SubmissionIntake;
+use App\Services\SubmissionVerification;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -48,10 +49,10 @@ class DealerRegistrationFinalTest extends TestCase
         parent::tearDown();
     }
 
-    private function draft(Dealer $dealer, string $phone = '0990000007'): string
+    private function draft(Dealer $dealer, string $phone = '0990000007', string $vehicle = 'FJ'): string
     {
         $this->post(route('dealers.registrations.step-one', $dealer->slug), [
-            'customer_name' => 'SYNTHETIC_FINAL_PERSON', 'phone' => $phone, 'vehicle_description' => 'FJ',
+            'customer_name' => 'SYNTHETIC_FINAL_PERSON', 'phone' => $phone, 'vehicle_description' => $vehicle,
         ])->assertRedirect(route('dealers.registrations.step-two', $dealer->slug));
 
         return $this->get(route('dealers.registrations.step-two', $dealer->slug))->assertOk()->viewData('draftId');
@@ -71,6 +72,43 @@ class DealerRegistrationFinalTest extends TestCase
     private function finish(Dealer $dealer, string $id, array $overrides = [])
     {
         return $this->post(route('dealers.registrations.store', $dealer->slug), $this->payload($id, $overrides));
+    }
+
+    public static function vehicleGroups(): array
+    {
+        return [
+            ['Veloz', 'toyotavnveloz'],
+            ['Hilux', '376631239337942'],
+            ['Fortuner', '376631239337942'],
+            ['FJ', '376631239337942'],
+        ];
+    }
+
+    #[DataProvider('vehicleGroups')]
+    public function test_saved_vehicle_controls_success_and_lookup_links(string $vehicle, string $group): void
+    {
+        $dealer = Dealer::factory()->create();
+        $id = $this->draft($dealer, vehicle: $vehicle);
+        $success = route('dealers.registrations.success', $dealer->slug);
+        $this->finish($dealer, $id)->assertRedirect($success);
+        $record = CustomerSubmission::sole();
+        $href = 'href="https://web.facebook.com/groups/'.$group.'"';
+        $this->get($success)->assertOk()->assertSee($href, false);
+
+        $service = app(SubmissionVerification::class);
+        $service->adminUpdate(User::factory()->admin()->create(), $record, [
+            'action' => 'group', 'group_progress' => 'not_requested',
+            'verification_version' => $service->version($record, $service->state($record->id)),
+        ]);
+        $this->post(route('dealers.lookup.store', $dealer->slug), [
+            'phone' => $record->phone, 'license_plate' => $record->license_plate,
+        ])->assertOk()->assertSee($href, false);
+
+        // Simulate a correction after the encrypted receipt was issued.
+        [$corrected, $newGroup] = $vehicle === 'Veloz' ? ['FJ', '376631239337942'] : ['Veloz', 'toyotavnveloz'];
+        CustomerSubmission::whereKey($record->id)->update(['vehicle_description' => $corrected]);
+        $this->get($success)->assertOk()->assertDontSee($href, false)
+            ->assertSee('href="https://web.facebook.com/groups/'.$newGroup.'"', false);
     }
 
     public function test_pending_attribution_odo_confirmation_and_idempotent_retry(): void
@@ -94,7 +132,7 @@ class DealerRegistrationFinalTest extends TestCase
         $this->finish($dealer, $id)->assertRedirect(route('dealers.registrations.success', $dealer->slug));
         for ($i = 0; $i < 2; $i++) {
             $response = $this->get(route('dealers.registrations.success', $dealer->slug))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-            $this->assertTrue(str_contains($response->getContent(), 'href="'.config('dealer-registration.group_url').'"'));
+            $this->assertTrue(str_contains($response->getContent(), 'href="https://web.facebook.com/groups/376631239337942"'));
             $this->assertTrue(str_contains($response->getContent(), 'aria-current="step"'));
             $this->assertTrue($response->viewData('confirmation')['phone'] === $record->phone);
             $this->assertArrayNotHasKey('id', $response->viewData('confirmation'));
@@ -117,11 +155,34 @@ class DealerRegistrationFinalTest extends TestCase
         $this->assertTrue(CustomerSubmission::sole()->customer_name === 'SYNTHETIC_FINAL_PERSON');
     }
 
+    public function test_invalid_customer_identity_stays_in_draft_until_corrected(): void
+    {
+        $dealer = Dealer::factory()->create();
+        $id = $this->draft($dealer);
+        $this->finish($dealer, $id, ['license_plate' => '51D-123.XX', 'facebook_url' => 'facebook.com/h'])
+            ->assertRedirect(route('dealers.registrations.step-two', $dealer->slug));
+        $this->get(route('dealers.registrations.step-two', $dealer->slug))->assertOk()
+            ->assertSee('51D-123.XX')->assertSee('facebook.com/h')
+            ->assertSee('Biển số xe không đúng định dạng. Vui lòng nhập biển số thực tế, ví dụ: 51D-123.45.')
+            ->assertSee('Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.');
+        $this->assertDatabaseCount('customer_submissions', 0);
+        $this->assertDatabaseCount('dealer_registration_receipts', 0);
+        $this->assertDatabaseCount('moderation_reviews', 0);
+        $this->assertSame(0, app(LeaderboardService::class)->dealers(LeaderboardPeriod::AllTime)->count());
+        $this->finish($dealer, $id, ['license_plate' => ' 30a-1234 ', 'facebook_url' => ' facebook.com/nguyenvana?ref=abc '])
+            ->assertRedirect(route('dealers.registrations.success', $dealer->slug));
+        $record = CustomerSubmission::sole();
+        $this->assertSame('30A1234', $record->license_plate);
+        $this->assertSame('https://facebook.com/nguyenvana?ref=abc', $record->facebook_url);
+    }
+
     public static function invalidFields(): array
     {
         return array_map(fn ($pair) => $pair, [
             ['province_code', ''], ['province_code', '99'], ['ward_code', ''], ['ward_code', '99999'],
             ['address_line', ''], ['license_plate', ''], ['license_plate', '!bad'],
+            ['license_plate', '51D-xxx.xx'], ['license_plate', '51D-12-345'], ['license_plate', '51D-123456'],
+            ['facebook_url', 'facebook.com/h'], ['facebook_url', 'facebook.com/reel/123456'],
             ['first_registration_year', ''], ['first_registration_year', '9999'], ['odo', '-1'], ['odo', '1.5'],
             ['odo', '4294967296'], ['facebook_url', ''], ['facebook_url', 'https://evil.test/profile'], ['consent', '0'],
         ]);

@@ -26,7 +26,7 @@
                         <p>Trả lời giống như trên để được duyệt nhanh.</p>
                     </div>
                     <div class="dr-group-action">
-                        <x-dealer-registration.link :url="config('dealer-registration.group_url')" :group="true" label="Chưa xin vào group? Vào ngay" class="dr-button" />
+                        <x-dealer-registration.link :url="$confirmation['group_url'] ?? null" :group="true" label="Chưa xin vào group? Vào ngay" class="dr-button" />
                         <p class="dr-help">Dùng đúng tài khoản Facebook bạn đã khai báo.</p>
                     </div>
                 </div>

@@ -36,8 +36,8 @@ class DealerRegistrationStepTwoValidationTest extends TestCase
         $messages = [
             'province_code' => 'Vui lòng chọn Tỉnh/Thành phố.', 'ward_code' => 'Vui lòng chọn Phường/Xã.',
             'address_line' => 'Vui lòng nhập địa chỉ chi tiết.', 'vehicle_description' => 'Vui lòng chọn dòng xe.',
-            'license_plate' => 'Biển số xe không hợp lệ.', 'first_registration_year' => 'Năm đăng ký không hợp lệ.',
-            'odo' => 'Vui lòng nhập số km hợp lệ.', 'facebook_url' => 'Link chưa đúng. Dán link trang cá nhân, dạng facebook.com/...',
+            'license_plate' => 'Biển số xe không đúng định dạng. Vui lòng nhập biển số thực tế, ví dụ: 51D-123.45.', 'first_registration_year' => 'Năm đăng ký không hợp lệ.',
+            'odo' => 'Vui lòng nhập số km hợp lệ.', 'facebook_url' => 'Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.',
             'consent' => 'Bạn cần đồng ý điều khoản để gửi đăng ký.',
         ];
         $xpath = $this->render(['license_plate' => '!synthetic', 'first_registration_year' => '9999',

@@ -13,7 +13,7 @@ use App\Services\AwardPublicationReadiness;
 use App\Services\AwardResults;
 use App\Services\CallAudit\BatchReadModel;
 use App\Services\CallAudit\ReadUnavailable;
-use Carbon\CarbonImmutable;
+use App\Services\CompetitionTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -57,13 +57,13 @@ class AwardController extends Controller
             if ($selected->published_at === null && $selected->period_type === AwardPeriod::Monthly) {
                 try {
                     $publication = app(AwardPublicationReadiness::class)->read($request->user(), $selected->id);
-                    $callUrl = route('admin.call-audits.workspace', ['month' => $selected->period_start->format('Y-m'), 'purpose' => 'award_top3', 'batch' => $callBatch?->id]);
+                    $callUrl = route('admin.call-audits.workspace', ['month' => CompetitionTime::local($selected->period_start)->format('Y-m'), 'purpose' => 'award_top3', 'batch' => $callBatch?->id]);
                     if ($auditBatches->isEmpty()) {
                         $callCommand = route('admin.call-audits.freeze');
                     } elseif ($publication['supplemental_dealer_ids'] ?? []) {
                         $callCommand = route('admin.awards.supplemental', $selected);
                     }
-                    if (array_intersect($publication['blockers'], ['period_not_ended', 'pending_review_in_month', 'review_timestamp_outside_cutoff', 'monthly_cohort_conflict'])) {
+                    if (array_intersect($publication['blockers'], ['calendar_conflict', 'period_not_ended', 'pending_review_in_month', 'review_timestamp_outside_cutoff', 'monthly_cohort_conflict'])) {
                         $callUrl = null;
                     }
                 } catch (ReadUnavailable|\Illuminate\Contracts\Encryption\DecryptException) {
@@ -80,7 +80,7 @@ class AwardController extends Controller
     public function store(AwardDraftRequest $request, CreateAwardDraft $create): RedirectResponse
     {
         $data = $request->validated();
-        $award = $create->execute($request->user(), AwardPeriod::from($data['period_type']), CarbonImmutable::parse($data['period_date'], config('app.timezone')), $data['title'] ?? null);
+        $award = $create->execute($request->user(), AwardPeriod::from($data['period_type']), CompetitionTime::day($data['period_date']), $data['title'] ?? null);
 
         return redirect()->route('admin.awards.show', $award);
     }

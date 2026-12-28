@@ -17,9 +17,9 @@
                 <div><dt class="text-slate-500">Email</dt><dd class="mt-1 break-all">{{ $sales->email }}</dd></div>
                 <div><dt class="text-slate-500">Điện thoại</dt><dd class="mt-1">{{ $sales->phone ?? 'Chưa có' }}</dd></div>
                 <div><dt class="text-slate-500">Đại lý</dt><dd class="mt-1"><x-dealer-link :dealer-id="$sales->dealer_id" :name="$sales->dealer->name" /></dd></div>
-                <div><dt class="text-slate-500">Đăng ký lúc</dt><dd class="mt-1">{{ $sales->created_at->format('d/m/Y H:i') }}</dd></div>
+                <div><dt class="text-slate-500">Đăng ký lúc</dt><dd class="mt-1">{{ \App\Services\CompetitionTime::local($sales->created_at)->format('d/m/Y H:i') }}</dd></div>
                 @if ($sales->reviewed_at)
-                    <div><dt class="text-slate-500">Review gần nhất</dt><dd class="mt-1">{{ $sales->reviewer->name }} · {{ $sales->reviewed_at->format('d/m/Y H:i') }}</dd></div>
+                    <div><dt class="text-slate-500">Review gần nhất</dt><dd class="mt-1">{{ $sales->reviewer->name }} · {{ \App\Services\CompetitionTime::local($sales->reviewed_at)->format('d/m/Y H:i') }}</dd></div>
                 @endif
                 @if ($sales->rejection_reason)<div><dt class="text-slate-500">Lý do từ chối</dt><dd class="mt-1 whitespace-pre-line">{{ $sales->rejection_reason }}</dd></div>@endif
                 @if ($sales->admin_note)<div><dt class="text-slate-500">Ghi chú admin</dt><dd class="mt-1 whitespace-pre-line">{{ $sales->admin_note }}</dd></div>@endif
@@ -53,7 +53,7 @@
                 <article class="rounded-xl border border-slate-200 bg-white p-5 text-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <p class="font-semibold">{{ \App\Enums\UserStatus::from($review->from_status)->label() }} → {{ \App\Enums\UserStatus::from($review->to_status)->label() }}</p>
-                        <p class="text-slate-500">{{ $review->reviewer->name }} · {{ $review->reviewed_at->format('d/m/Y H:i') }}</p>
+                        <p class="text-slate-500">{{ $review->reviewer->name }} · {{ \App\Services\CompetitionTime::local($review->reviewed_at)->format('d/m/Y H:i') }}</p>
                     </div>
                     @if ($review->rejection_reason)<p class="mt-3 whitespace-pre-line text-red-800">{{ $review->rejection_reason }}</p>@endif
                     @if ($review->admin_note)<p class="mt-2 whitespace-pre-line text-slate-600">{{ $review->admin_note }}</p>@endif

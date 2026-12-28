@@ -115,7 +115,7 @@ class CallAuditFreezeTest extends TestCase
     public function test_boundaries_ignore_pending_outside_month_and_allow_end_instant(): void
     {
         $dealer = $this->fixtures->dealer();
-        $this->fixtures->submission($dealer, ['submitted_at' => '2026-09-30 23:59:59', 'status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null]);
+        $this->fixtures->submission($dealer, ['submitted_at' => '2026-09-30 16:59:59', 'status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null]);
         $this->fixtures->submission($dealer, ['submitted_at' => '2026-11-01', 'status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null]);
         $clock = Mockery::mock(FreezeClock::class);
         $clock->shouldReceive('now')->andReturn(CarbonImmutable::parse('2026-11-01', 'UTC'));

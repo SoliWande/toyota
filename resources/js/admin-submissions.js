@@ -1,4 +1,5 @@
 import {openModal, closeModal, showToast, hideToast} from './admin';
+import {isCustomerPlate, plateError} from './registration-validation.js';
 
 let busy = false;
 function bindPage() {
@@ -58,6 +59,14 @@ async function submitAction(event) {
     const payload = new FormData(form);
     clearErrors(root);
     hideToast('cq-toast');
+    const plate = form.elements.namedItem('license_plate');
+    if (plate?.value.trim() && !isCustomerPlate(plate.value)) {
+        const error = form.querySelector('[data-cq-field-error="license_plate"]');
+        error.textContent = plateError;
+        error.hidden = false;
+        plate.focus();
+        return;
+    }
     const buttons = [...root.querySelectorAll('button')].map(button => [button, button.disabled]);
     buttons.forEach(([button]) => {button.disabled = true;});
     busy = true;

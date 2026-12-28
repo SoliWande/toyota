@@ -87,10 +87,10 @@ class CallAuditSamplingTest extends TestCase
     public function test_month_boundaries_current_approval_and_invalid_phone_exclusions_are_real(): void
     {
         $dealer = $this->dealer();
-        $start = $this->submission($dealer, ['submitted_at' => '2026-10-01 00:00:00', 'phone' => '+84 (900) 000-001']);
-        $last = $this->submission($dealer, ['submitted_at' => '2026-10-31 23:59:59']);
-        $this->submission($dealer, ['submitted_at' => '2026-09-30 23:59:59']);
-        $this->submission($dealer, ['submitted_at' => '2026-11-01 00:00:00']);
+        $start = $this->submission($dealer, ['submitted_at' => '2026-09-30 17:00:00', 'phone' => '+84 (900) 000-001']);
+        $last = $this->submission($dealer, ['submitted_at' => '2026-10-31 16:59:59']);
+        $this->submission($dealer, ['submitted_at' => '2026-09-30 16:59:59']);
+        $this->submission($dealer, ['submitted_at' => '2026-10-31 17:00:00']);
         $this->submission($dealer, ['status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null]);
         $this->submission($dealer, ['status' => 'rejected']);
         $invalid = $this->submission($dealer, ['phone' => 'bad', 'phone_normalized' => 'bad']);
@@ -98,9 +98,9 @@ class CallAuditSamplingTest extends TestCase
         $this->assertSame('READY', $result['status']);
         $this->assertSame([$start->id, $last->id], array_column($result['candidates'], 'submission_id'));
         $this->assertSame([['submission_id' => $invalid->id, 'code' => 'invalid_phone']], $result['excluded']);
-        $this->assertSame('2026-10-01 00:00:00', $result['context']['period_start']);
-        $this->assertSame('2026-11-01 00:00:00', $result['context']['period_end']);
-        $this->assertSame('UTC', $result['context']['calendar_zone']);
+        $this->assertSame('2026-09-30 17:00:00', $result['context']['period_start']);
+        $this->assertSame('2026-10-31 17:00:00', $result['context']['period_end']);
+        $this->assertSame('Asia/Ho_Chi_Minh', $result['context']['calendar_zone']);
     }
 
     #[DataProvider('conflicts')]
@@ -212,7 +212,7 @@ class CallAuditSamplingTest extends TestCase
             $this->submission($large);
         }
         $this->submission($small);
-        $outside = $this->submission($small, ['submitted_at' => '2026-09-30 23:59:59']);
+        $outside = $this->submission($small, ['submitted_at' => '2026-09-30 16:59:59']);
         $plan = app(SamplingPlanner::class)->general($this->actor(), $this->month(), str_repeat('c', 32));
         $this->assertSame('READY', $plan->summary['status']);
         $this->assertSame(60, $plan->summary['requested_count']);
@@ -383,7 +383,7 @@ class CallAuditSamplingTest extends TestCase
     private function award(): Award
     {
         return $this->fixture(fn () => Award::factory()->create([
-            'title' => 'P09G test draft', 'period_start' => '2026-10-01', 'period_end' => '2026-11-01',
+            'title' => 'P09G test draft', 'period_start' => '2026-09-30 17:00:00', 'period_end' => '2026-10-31 17:00:00',
         ]));
     }
 

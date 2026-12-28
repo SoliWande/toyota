@@ -1,8 +1,11 @@
 @php
     $rejected = $account->status === \App\Enums\UserStatus::Rejected;
     $blocked = $account->status === \App\Enums\UserStatus::Blocked;
+    $registered = session('sales_registered') && $account->role === \App\Enums\UserRole::Sales
+        && $account->status === \App\Enums\UserStatus::Pending;
     $manager = $account->role === \App\Enums\UserRole::Dealer;
     $approver = $manager ? 'Admin Ô tô Sài Gòn' : ($account->role === \App\Enums\UserRole::Admin ? 'Quản trị hệ thống' : 'Quản lý đại lý');
+    $reviewerLabel = !$manager && $account->dealer ? 'Quản lý '.$account->dealer->name : $approver;
     $roleLabel = $account->role === \App\Enums\UserRole::Admin ? 'Quản trị viên' : ($manager ? 'Quản lý đại lý' : 'Nhân viên kinh doanh');
 @endphp
 <x-competition.account-layout title="Trạng thái tài khoản" screen="status">
@@ -12,14 +15,22 @@
         @if ($errors->any())<div class="wc-auth-error" role="alert">@foreach ($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
         <div class="wc-status-hero">
             @if ($rejected || $blocked)<span class="wc-status-warning"><img src="{{ asset('competition/account/rejected.svg') }}" width="40" height="40" alt=""></span>@else<img class="wc-status-illustration" src="{{ asset('competition/account/pending.svg') }}" width="96" height="96" alt="">@endif
-            <header class="wc-auth-heading"><h1 id="wc-auth-title">{{ $blocked ? 'Tài khoản đã bị khóa' : ($rejected ? 'Chưa duyệt được tài khoản' : 'Tài khoản đang chờ duyệt') }}</h1>
-                <p>@if ($blocked)Vui lòng liên hệ {{ $approver }} để được hỗ trợ.@elseif ($rejected){{ $approver }}{{ !$manager && $account->dealer ? ' của '.$account->dealer->name : '' }} đã từ chối đăng ký này. Bạn xem lý do bên dưới.@else{{ $approver }}{{ !$manager && $account->dealer ? ' của '.$account->dealer->name : '' }} sẽ xét duyệt cho bạn. Trạng thái được cập nhật tại đây.@endif</p>
-            </header>
+            @if ($registered)
+                <header class="wc-auth-heading">
+                    <h1 id="wc-auth-title">Đăng ký tài khoản thành công!</h1>
+                    <p>Tài khoản của bạn đang chờ Quản lý đại lý hoặc Ban quản trị phê duyệt.</p>
+                    <p>Bạn sẽ nhận được email thông báo ngay khi tài khoản được phê duyệt. Vui lòng không đăng ký lại.</p>
+                </header>
+            @else
+                <header class="wc-auth-heading"><h1 id="wc-auth-title">{{ $blocked ? 'Tài khoản đã bị khóa' : ($rejected ? 'Chưa duyệt được tài khoản' : 'Tài khoản đang chờ duyệt') }}</h1>
+                    <p>@if ($blocked)Vui lòng liên hệ {{ $approver }} để được hỗ trợ.@elseif ($rejected){{ $approver }}{{ !$manager && $account->dealer ? ' của '.$account->dealer->name : '' }} đã từ chối đăng ký này. Bạn xem lý do bên dưới.@else{{ $approver }}{{ !$manager && $account->dealer ? ' của '.$account->dealer->name : '' }} sẽ xét duyệt cho bạn. Trạng thái được cập nhật tại đây.@endif</p>
+                </header>
+            @endif
         </div>
         <dl class="wc-status-meta">
             @if ($rejected)<div class="wc-status-reason"><dt>Lý do</dt><dd>{{ $reasonPublic && $account->rejection_reason ? $account->rejection_reason : 'Vui lòng liên hệ cấp xét duyệt để kiểm tra thông tin.' }}</dd></div>@endif
-            <div><dt>Người duyệt</dt><dd>{{ !$manager && $account->dealer ? 'Quản lý '.$account->dealer->name : $approver }}</dd></div>
-            <div><dt>{{ $rejected || $blocked ? 'Thời điểm' : 'Đã gửi' }}</dt><dd>@if ($rejected || $blocked){{ $account->reviewed_at?->format('d/m/Y H:i') ?? 'Chưa có thời điểm ghi nhận' }}@else{{ \Carbon\Carbon::parse($sentAt)->format('d/m/Y H:i') }}@endif</dd></div>
+            <div><dt>Người duyệt</dt><dd>{{ $reviewerLabel }}{{ $registered ? ' hoặc Ban quản trị' : '' }}</dd></div>
+            <div><dt>{{ $rejected || $blocked ? 'Thời điểm' : 'Đã gửi' }}</dt><dd>@if ($rejected || $blocked){{ $account->reviewed_at?->copy()->setTimezone(config('app.business_timezone'))->format('d/m/Y H:i') ?? 'Chưa có thời điểm ghi nhận' }}@else{{ \App\Services\CompetitionTime::local(\Carbon\Carbon::parse($sentAt))->format('d/m/Y H:i') }}@endif</dd></div>
             @if (!$rejected)<div><dt>Vai trò</dt><dd>{{ $roleLabel }}</dd></div>@endif
         </dl>
         @if ($manager)<p class="wc-status-context">{{ $account->dealer?->name ?? 'Chưa có đại lý' }} · {{ $roleLabel }}</p>@endif

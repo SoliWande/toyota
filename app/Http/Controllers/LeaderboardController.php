@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LeaderboardPeriod;
+use App\Services\CompetitionTime;
 use App\Services\LeaderboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class LeaderboardController extends Controller
 
         return view('leaderboard.index', [
             'period' => $period,
-            'bounds' => $leaderboard->bounds($period, $at),
+            'bounds' => array_map(fn ($edge) => $edge ? CompetitionTime::local($edge) : null, $leaderboard->bounds($period, $at)),
             'dealers' => $dealers,
             'topDealers' => $dealers->currentPage() === 1 ? $dealers->getCollection()->take(3) : $leaderboard->dealers($period, $at)->limit(3)->get(),
         ]);

@@ -47,7 +47,7 @@
                     @endif
                     <div class="gl-note"><img src="{{ asset('admin/icons/c03-info.png') }}" width="16" height="16" alt=""><p>Xác minh xong thì bấm [Duyệt] bên Facebook. Chưa tìm thấy SĐT thì giữ yêu cầu chờ, khách có thể đang điền form; quá 48 giờ vẫn chưa có hồ sơ thì nhắn khách đăng ký.</p></div>
                 </section>
-                <section class="gl-recent"><h2>VỪA XỬ LÝ</h2>@foreach ($recent as $row)<div class="gl-recent-row"><strong>{{ $row['name'] }}</strong><x-admin.badge :variant="$row['member'] ? 'approved' : 'rejected'">{{ $row['member'] ? 'Đã xác minh' : 'Cần bổ sung' }}</x-admin.badge><time datetime="{{ \Carbon\CarbonImmutable::parse($row['at'], config('app.timezone'))->toIso8601String() }}"><img src="{{ asset('admin/icons/c03-clock.png') }}" width="13" height="13" alt="">{{ \Carbon\CarbonImmutable::parse($row['at'], config('app.timezone'))->setTimezone('Asia/Ho_Chi_Minh')->format('H:i') }}</time></div>@endforeach</section>
+                <section class="gl-recent"><h2>VỪA XỬ LÝ</h2>@foreach ($recent as $row)<div class="gl-recent-row"><strong>{{ $row['name'] }}</strong><x-admin.badge :variant="$row['member'] ? 'approved' : 'rejected'">{{ $row['member'] ? 'Đã xác minh' : 'Cần bổ sung' }}</x-admin.badge><time datetime="{{ \Carbon\CarbonImmutable::parse($row['at'], config('app.timezone'))->toIso8601String() }}"><img src="{{ asset('admin/icons/c03-clock.png') }}" width="13" height="13" alt="">{{ \Carbon\CarbonImmutable::parse($row['at'], config('app.timezone'))->setTimezone(config('app.business_timezone'))->format('H:i') }}</time></div>@endforeach</section>
             </div>
         </div>
     </div>

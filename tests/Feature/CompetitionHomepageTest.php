@@ -47,10 +47,10 @@ class CompetitionHomepageTest extends TestCase
         $this->get(route('home'))->assertOk()->assertDontSee('invalid-date');
     }
 
-    public function test_actual_timezone_is_preserved_in_ranking_copy(): void
+    public function test_ranking_displays_vietnam_time_with_utc_storage(): void
     {
         config(['app.timezone' => 'UTC']);
-        $this->get(route('home'))->assertOk()->assertSee('Múi giờ UTC')->assertDontSee('Giờ Việt Nam');
+        $this->get(route('home'))->assertOk()->assertSee('Giờ Việt Nam (GMT+7)')->assertDontSee('Múi giờ UTC');
     }
 
     public function test_footer_does_not_create_unsafe_privacy_or_hotline_links(): void

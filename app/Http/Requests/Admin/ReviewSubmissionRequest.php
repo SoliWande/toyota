@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\CustomerFacebookProfile;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ReviewSubmissionRequest extends FormRequest
@@ -18,8 +19,26 @@ class ReviewSubmissionRequest extends FormRequest
             'admin_note' => ['nullable', 'string', 'max:2000'],
             'rejection_reason' => ['nullable', 'string', 'max:2000'],
             'return_to_queue' => ['nullable', 'boolean'],
-            'verified_facebook_url' => ['nullable', 'string', 'max:2048'],
+            'verified_facebook_url' => $this->checksQrProfile()
+                ? ['nullable', new CustomerFacebookProfile]
+                : ['nullable', 'string', 'max:2048'],
         ];
+    }
+
+    private function checksQrProfile(): bool
+    {
+        return $this->routeIs('admin.submissions.approve') && $this->route('submission')->source === 'dealer_qr';
+    }
+
+    public function validationData(): array
+    {
+        $data = parent::validationData();
+        $url = $data['verified_facebook_url'] ?? null;
+        if ($this->checksQrProfile() && is_string($url) && filled($url)) {
+            $data['verified_facebook_url'] = CustomerFacebookProfile::withScheme($url);
+        }
+
+        return $data;
     }
 
     public function messages(): array

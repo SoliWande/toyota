@@ -9,7 +9,7 @@ class DealerSlugs
 {
     public const RESERVED = ['admin', 'dealer', 'dealers', 'sales', 'login', 'logout', 'register', 'profile', 'account',
         'api', 'sanctum', 'storage', 'build', 'up', 'health', 'leaderboard', 'awards', 'submissions',
-        'forgot-password', 'reset-password', 'password', 'favicon', 'robots', '_ignition'];
+        'bao-mat-thong-tin', 'forgot-password', 'reset-password', 'password', 'favicon', 'robots', '_ignition'];
 
     public function generate(string $name): string
     {

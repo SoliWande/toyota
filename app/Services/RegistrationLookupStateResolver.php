@@ -52,6 +52,10 @@ final class RegistrationLookupStateResolver
             return $summary;
         }
 
+        if ($progress === 'not_requested') {
+            $summary['group_url'] = $submission->facebookGroupUrl();
+        }
+
         return array_replace($summary, ['kind' => match ($progress) {
             'member' => 'member', 'requested' => 'requested', 'not_requested' => 'not_requested', default => 'found',
         }]);

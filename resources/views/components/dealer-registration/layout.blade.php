@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{{ $description }}">
     @if ($preview || $rules)<meta name="robots" content="noindex, nofollow">@endif
-    @if ($rules)<link rel="canonical" href="{{ route('campaign.rules') }}">@elseif (! $preview && $dealer?->exists)<link rel="canonical" href="{{ app(\App\Services\DealerProfile::class)->url($dealer) }}">@endif
+    @if ($rules)<link rel="canonical" href="{{ url()->current() }}">@elseif (! $preview && $dealer?->exists)<link rel="canonical" href="{{ app(\App\Services\DealerProfile::class)->url($dealer) }}">@endif
     <title>{{ $title }} · Toyota Community</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,7 +50,7 @@
             <img src="{{ asset('dealer-registration/'.($lookup || $rules ? 'lookup-logo.svg' : 'logo.png')) }}" width="{{ $lookup || $rules ? '49.8315' : '50' }}" height="36" alt="Toyota">
             <p>{{ $rules || $lookup || $d02 ? 'Chương trình của Toyota Việt Nam · Vận hành bởi Ô tô Sài Gòn' : 'Cộng đồng Toyota Veloz & Hilux' }}</p>
             <x-dealer-registration.rules-link label="Thể lệ" :new-tab="!$rules" />
-            <x-dealer-registration.link :url="config('dealer-registration.privacy_url')" label="Bảo mật thông tin" :status-hint="!$rules" />
+            <a class="privacy-link" href="{{ route('campaign.privacy') }}">Bảo mật thông tin</a>
             @if ($rules)<span>Hotline 1900 xxxx</span>@elseif (config('dealer-registration.hotline'))<a href="tel:{{ preg_replace('/[^+0-9]/', '', config('dealer-registration.hotline')) }}">Hotline {{ config('dealer-registration.hotline') }}</a>@endif
         </div>
     </footer>

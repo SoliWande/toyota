@@ -22,6 +22,20 @@ class CustomerSubmission extends Model
 
     private bool $adminPendingRevision = false;
 
+    public function facebookGroupUrl(): ?string
+    {
+        $vehicle = trim($this->vehicle_description ?? '');
+        if ($vehicle === '') {
+            $vehicle = trim($this->vehicle_model ?? '');
+        }
+
+        return match (strtolower($vehicle)) {
+            'veloz' => config('dealer-registration.veloz_group_url'),
+            'hilux', 'fortuner', 'fj' => config('dealer-registration.hilux_group_url'),
+            default => null,
+        };
+    }
+
     public function saveAdminRevision(User $admin): void
     {
         Gate::forUser($admin)->authorize('review', $this);

@@ -1,6 +1,6 @@
 <?php
 
-// Only the official Group is a valid destination; never substitute a Facebook Page.
+// Default group for links without a customer profile.
 $officialGroupUrl = 'https://www.facebook.com/groups/376631239337942';
 $configuredGroupUrl = trim((string) env('TOYOTA_COMMUNITY_GROUP_URL', $officialGroupUrl));
 
@@ -12,11 +12,12 @@ return [
     'manager_contacts' => json_decode((string) env('TOYOTA_DEALER_MANAGER_CONTACTS', '{}'), true) ?: [],
     'receipt_cleanup_enabled' => env('TOYOTA_RECEIPT_CLEANUP_ENABLED', false),
     'group_url' => rtrim($configuredGroupUrl, '/') === $officialGroupUrl ? $configuredGroupUrl : $officialGroupUrl,
+    'veloz_group_url' => 'https://web.facebook.com/groups/toyotavnveloz',
+    'hilux_group_url' => 'https://web.facebook.com/groups/376631239337942',
     'group_name' => env('TOYOTA_COMMUNITY_GROUP_NAME'),
     'member_count' => env('TOYOTA_COMMUNITY_MEMBER_COUNT'),
     'campaign_start' => env('TOYOTA_COMMUNITY_CAMPAIGN_START'),
     'campaign_end' => env('TOYOTA_COMMUNITY_CAMPAIGN_END'),
     'terms_url' => env('TOYOTA_COMMUNITY_TERMS_URL'),
-    'privacy_url' => env('TOYOTA_COMMUNITY_PRIVACY_URL'),
     'hotline' => env('TOYOTA_COMMUNITY_HOTLINE'),
 ];

@@ -1,4 +1,16 @@
 import './dealer-profile';
+import { isRegistrationPhone } from './registration-validation.js';
+
+const phone = document.querySelector('.wc-register-form input[name="phone"]');
+if (phone) {
+    const validate = () => {
+        phone.setCustomValidity(!phone.value.trim() ? 'Vui lòng nhập số điện thoại.'
+            : isRegistrationPhone(phone.value) ? '' : 'Số điện thoại không hợp lệ.');
+    };
+    phone.addEventListener('input', validate);
+    phone.addEventListener('change', validate);
+    validate();
+}
 
 document.querySelectorAll('[data-account-password]').forEach(button => {
     const input = document.getElementById(button.getAttribute('aria-controls'));

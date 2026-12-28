@@ -18,7 +18,7 @@ const button = { disabled: false }; const loading = { hidden: true };
 const form = {
     elements, dataset: {}, attrs: {},
     matches() { return false; },
-    querySelector(selector) { return selector === '[data-lookup-submit]' ? button : loading; },
+    querySelector(selector) { return selector === '[data-lookup-submit]' ? button : selector === '.dr-lookup-loading' ? loading : null; },
     querySelectorAll(selector) { return selector === '[data-error-for]' ? outputs : elements; },
     setAttribute(name, value) { this.attrs[name] = value; }, removeAttribute(name) { delete this.attrs[name]; },
     addEventListener(type, callback) { events[type] = callback; },

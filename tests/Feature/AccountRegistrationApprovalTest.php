@@ -10,6 +10,7 @@ use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\ModerationReview;
 use App\Models\User;
+use App\Notifications\StaffApprovalReminder;
 use App\Services\LeaderboardService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\TestDatabase;
@@ -306,23 +308,23 @@ class AccountRegistrationApprovalTest extends TestCase
         $this->actingAs($sales)->getJson(route('admin.dealer-registrations.index'))->assertForbidden();
     }
 
-    public function test_c06_overdue_uses_strict_72_hours_and_latest_resubmission_instead_of_updated_at(): void
+    public function test_c06_lists_all_pending_sales_by_latest_resubmission_or_registration(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 10)->setTime(12, 0));
         $admin = User::factory()->admin()->create();
         $manager = User::factory()->dealer()->create();
         $old = User::factory()->create(['dealer_id' => $manager->dealer_id, 'created_at' => now()->subDays(5), 'updated_at' => now()]);
-        User::factory()->create(['created_at' => now()->subHours(72)]);
+        $boundary = User::factory()->create(['created_at' => now()->subHours(72)]);
         $over = User::factory()->create(['created_at' => now()->subHours(72)->subSecond()]);
         User::factory()->active()->create(['created_at' => now()->subMonth()]);
         $resubmitted = User::factory()->create(['created_at' => now()->subMonth(), 'status' => 'rejected']);
         app(ReviewAccountRegistration::class)->resubmit($resubmitted);
         $this->actingAs($admin)->get(route('admin.dealer-registrations.index'))->assertOk()
-            ->assertViewHas('overdueSales', fn ($rows) => $rows->modelKeys() === [$old->id, $over->id]
+            ->assertViewHas('pendingSales', fn ($rows) => $rows->modelKeys() === [$old->id, $over->id, $boundary->id, $resubmitted->id]
                 && $rows->first()->waiting_days === 5 && $rows->first()->dealer->manager->is($manager));
         $this->travel(4)->days();
         $this->get(route('admin.dealer-registrations.index'))->assertOk()
-            ->assertViewHas('overdueSales', fn ($rows) => $rows->contains('id', $resubmitted->id));
+            ->assertViewHas('pendingSales', fn ($rows) => $rows->last()->is($resubmitted) && $rows->last()->waiting_days === 4);
     }
 
     public function test_c06_public_rejection_combines_reason_and_note_with_validation_and_never_sends_mail(): void
@@ -351,7 +353,7 @@ class AccountRegistrationApprovalTest extends TestCase
         Mail::assertNothingQueued();
     }
 
-    public function test_c06_approval_toast_requires_real_success_and_admin_cannot_override_sales(): void
+    public function test_c06_manager_endpoint_cannot_be_used_for_sales(): void
     {
         $admin = User::factory()->admin()->create();
         $manager = User::factory()->dealer()->create(['status' => 'pending']);
@@ -366,6 +368,133 @@ class AccountRegistrationApprovalTest extends TestCase
         $this->assertDatabaseCount('moderation_reviews', 1);
         $this->actingAs($manager->fresh())->postJson(route('dealer.staff.review', [$sales, 'approve']))->assertRedirect();
         $this->assertSame(UserStatus::Active, $sales->fresh()->status);
+    }
+
+    public function test_admin_can_approve_a_new_sales_registration_without_a_manager(): void
+    {
+        $dealer = Dealer::factory()->create();
+        $this->post(route('register'), ['name' => 'New Sales', 'email' => 'new@example.test', 'phone' => '0901234567',
+            'password' => 'safe-password-123', 'password_confirmation' => 'safe-password-123',
+            'dealer_id' => $dealer->id, 'role' => 'sales'])->assertRedirect(route('account.status'));
+        $sales = User::sole();
+        $this->flushSession();
+        $admin = User::factory()->admin()->create();
+        $url = route('admin.dealer-registrations.staff', [$sales, 'override']);
+        $this->actingAs($admin)->get(route('admin.dealer-registrations.index'))->assertOk()->assertSee($url);
+        $this->postJson($url)->assertOk();
+        $this->assertNull($dealer->manager);
+        $this->assertSame(UserRole::Sales, $sales->refresh()->role);
+        $this->assertSame(UserStatus::Active, $sales->status);
+        $this->assertSame($dealer->id, $sales->dealer_id);
+        $this->assertSame($admin->id, $sales->reviewed_by);
+        $this->get(route('admin.dealer-registrations.index'))->assertDontSee($url);
+        $this->flushSession();
+        $this->actingAs($sales)->get(route('sales.dashboard'))->assertOk();
+        $this->getJson(route('admin.dashboard'))->assertForbidden();
+    }
+
+    public function test_override_records_the_actual_admin_once_and_prevents_a_second_decision(): void
+    {
+        $this->freezeTime();
+        $admin = User::factory()->admin()->create();
+        $manager = User::factory()->dealer()->create();
+        $sales = User::factory()->create(['dealer_id' => $manager->dealer_id, 'created_at' => now()->subDays(45)]);
+        $other = User::factory()->create(['dealer_id' => $manager->dealer_id]);
+        $url = route('admin.dealer-registrations.staff', [$sales, 'override']);
+        $this->actingAs($admin)->postJson($url, ['reviewed_by' => $manager->id, 'status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['reviewed_by', 'status']);
+        $this->postJson($url)->assertOk();
+        $this->postJson($url)->assertUnprocessable();
+        $this->actingAs($manager)->postJson(route('dealer.staff.review', [$sales, 'approve']))->assertUnprocessable();
+        $this->assertSame(UserStatus::Pending, $other->fresh()->status);
+        $this->assertSame(UserStatus::Active, $sales->refresh()->status);
+        $this->assertSame($admin->id, $sales->reviewed_by);
+        $this->assertSame(now()->timestamp, $sales->reviewed_at->timestamp);
+        $audit = ModerationReview::sole();
+        $this->assertSame([$sales->id, $admin->id, 'pending', 'active'],
+            [$audit->sales_id, $audit->reviewed_by, $audit->from_status, $audit->to_status]);
+        $this->assertSame($sales->reviewed_at->timestamp, $audit->reviewed_at->timestamp);
+    }
+
+    public function test_override_rechecks_locked_rows_after_another_reviewer_acts(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $manager = User::factory()->dealer()->create();
+        $stale = User::factory()->create(['dealer_id' => $manager->dealer_id]);
+        $review = app(ReviewAccountRegistration::class);
+        $review->execute($manager, $stale->fresh(), 'reject');
+        try {
+            $review->execute($admin, $stale, 'override');
+            $this->fail('Override accepted a stale pending account.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('action', $exception->errors());
+        }
+        $this->assertSame(UserStatus::Rejected, $stale->fresh()->status);
+        $this->assertSame($manager->id, ModerationReview::sole()->reviewed_by);
+    }
+
+    public function test_staff_actions_require_active_admin_sales_target_and_csrf(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create();
+        $manager = User::factory()->dealer()->create();
+        $sales = User::factory()->create(['dealer_id' => $manager->dealer_id]);
+        $blocked = User::factory()->admin()->create(['status' => 'blocked']);
+        $staff = User::factory()->active()->create();
+        foreach (['remind', 'override'] as $action) {
+            $url = route('admin.dealer-registrations.staff', [$sales, $action]);
+            foreach ([$manager, $blocked, $staff] as $actor) {
+                $this->actingAs($actor)->postJson($url)->assertForbidden();
+            }
+            $this->actingAs($admin)->postJson(route('admin.dealer-registrations.staff', [$manager, $action]))->assertForbidden();
+            $this->app['env'] = 'local';
+            try {
+                $this->postJson($url)->assertStatus(419);
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        }
+        foreach (['active', 'rejected', 'blocked'] as $status) {
+            $target = User::factory()->create(['status' => $status]);
+            $this->postJson(route('admin.dealer-registrations.staff', [$target, 'override']))->assertUnprocessable();
+            $this->assertSame($status, $target->fresh()->status->value);
+        }
+        $sales->dealer->update(['is_active' => false]);
+        $this->postJson($url)->assertUnprocessable();
+        Notification::assertNothingSent();
+        $this->assertDatabaseCount('moderation_reviews', 0);
+    }
+
+    public function test_reminder_uses_only_the_current_active_manager_and_never_approves(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->admin()->create();
+        $sales = User::factory()->create();
+        $url = route('admin.dealer-registrations.staff', [$sales, 'remind']);
+        $this->actingAs($admin)->postJson($url)->assertUnprocessable();
+        $manager = User::factory()->dealer()->create(['dealer_id' => $sales->dealer_id, 'status' => 'pending']);
+        $this->postJson($url)->assertUnprocessable();
+        Notification::assertNothingSent();
+        $manager->forceFill(['status' => 'active'])->save();
+        $this->postJson($url, ['email' => 'other@example.test'])->assertUnprocessable();
+        $this->postJson($url)->assertOk();
+        Notification::assertSentTo($manager, StaffApprovalReminder::class, fn ($notice, $channels) =>
+            $channels === ['mail'] && $notice->toMail($manager)->actionUrl === route('dealer.sales.index', ['status' => 'pending']));
+        Notification::assertCount(1);
+        $this->assertSame(UserStatus::Pending, $sales->fresh()->status);
+        $this->assertDatabaseCount('moderation_reviews', 0);
+    }
+
+    public function test_reminder_renders_one_email_to_the_assigned_manager(): void
+    {
+        config(['mail.default' => 'array']);
+        $manager = User::factory()->dealer()->create();
+        $sales = User::factory()->create(['dealer_id' => $manager->dealer_id]);
+        $this->actingAs(User::factory()->admin()->create())
+            ->postJson(route('admin.dealer-registrations.staff', [$sales, 'remind']))->assertOk();
+        $email = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame([$manager->email], array_map(fn ($address) => $address->getAddress(), $email->getTo()));
+        $this->assertStringContainsString(route('dealer.sales.index', ['status' => 'pending']), $email->getHtmlBody());
     }
 
     public function test_c06_rejects_missing_csrf_and_inactive_dealer_without_writing(): void

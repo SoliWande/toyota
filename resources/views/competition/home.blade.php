@@ -1,6 +1,8 @@
 <x-competition.layout>
     @php
-        $joinUrl = auth()->check() ? route(auth()->user()->homeRoute()) : route('register');
+        $participationLinks = auth()->check()
+            ? [auth()->user()->homeRoute() => 'Tham gia ngay']
+            : ['dealers.index' => 'Tôi là chủ xe', 'register' => 'Tôi là nhân viên đại lý'];
         $campaignDates = '[Chờ TMV]';
         try {
             if (config('dealer-registration.campaign_start') && config('dealer-registration.campaign_end')) {
@@ -16,7 +18,12 @@
             <p class="wc-hero-label">CỘNG ĐỒNG VELOZ &amp; HILUX</p>
             <h1 id="hero-heading">Mỗi kết nối.<br>Một hành trình mới.</h1>
             <p class="wc-hero-description">Cùng các đại lý Toyota kết nối chủ xe với cộng đồng<span class="wc-mobile-break"></span> Veloz &amp; Hilux. Lan toả giá trị, ghi nhận nỗ lực.</p>
-            <div class="wc-hero-actions"><a class="wc-button" href="{{ $joinUrl }}"><x-competition.icon name="join" :size="18" />Tham gia ngay</a><a class="wc-button wc-button-glass" href="#hanh-trinh"><span class="wc-desktop-text">Khám phá chương trình</span><span class="wc-mobile-text">Khám phá</span></a></div>
+            <div @class(['wc-hero-actions', 'wc-hero-split' => count($participationLinks) > 1])>
+                @foreach ($participationLinks as $destination => $label)
+                    <a class="wc-button" href="{{ route($destination) }}"><x-competition.icon name="join" :size="18" />{{ $label }}</a>
+                @endforeach
+                <a class="wc-button wc-button-glass" href="#hanh-trinh"><span class="wc-desktop-text">Khám phá chương trình</span><span class="wc-mobile-text">Khám phá</span></a>
+            </div>
             <p class="wc-hero-note">Dành cho nhân viên tại các đại lý Toyota.</p>
         </div></div>
     </section>
@@ -47,12 +54,12 @@
                     <li class="wc-empty">Chưa có thành tích hợp lệ trong kỳ này.</li>
                 @endforelse
             </ol>
-            <div class="wc-ranking-footer"><p>Theo ngày khai báo · {{ config('app.timezone') === 'Asia/Ho_Chi_Minh' ? 'Giờ Việt Nam' : 'Múi giờ '.config('app.timezone') }}</p><a class="wc-button wc-button-secondary" href="{{ route('leaderboard', ['period' => $period->value]) }}">Xem bảng xếp hạng đầy đủ</a></div>
+            <div class="wc-ranking-footer"><p>Theo ngày khai báo · {{ \App\Services\CompetitionTime::LABEL }}</p><a class="wc-button wc-button-secondary" href="{{ route('leaderboard', ['period' => $period->value]) }}">Xem bảng xếp hạng đầy đủ</a></div>
         </div>
         <aside class="wc-award {{ $latestAward ? 'wc-award-published' : '' }}" aria-labelledby="award-heading">
             <span class="wc-award-icon"><x-competition.icon name="award" :size="34" /></span>
             @if ($latestAward)
-                <h2 id="award-heading">Kỳ vinh danh gần nhất</h2><p>{{ $latestAward->period_type->label() }} · {{ $latestAward->period_start->format('d/m/Y') }} – {{ $latestAward->period_end->subDay()->format('d/m/Y') }}<br>Công bố {{ $latestAward->published_at->format('d/m/Y') }}</p>
+                <h2 id="award-heading">Kỳ vinh danh gần nhất</h2><p>{{ $latestAward->period_type->label() }} · {{ \App\Services\CompetitionTime::local($latestAward->period_start)->format('d/m/Y') }} – {{ \App\Services\CompetitionTime::local($latestAward->period_end)->subDay()->format('d/m/Y') }}<br>Công bố {{ \App\Services\CompetitionTime::local($latestAward->published_at)->format('d/m/Y') }}</p>
                 <ul>@foreach ($latestAward->winners as $winner)<li><span>{{ $winner->rank }}. @if ($winner->dealer_id)<a href="{{ route('dealers.competition', $winner->dealer_id) }}">{{ $winner->dealer_name_snapshot }}</a>@else{{ $winner->dealer_name_snapshot }}@endif<br>{{ $winner->dealer_code_snapshot }}</span><strong>{{ number_format($winner->score, 0, ',', '.') }} điểm</strong></li>@endforeach</ul>
                 <a class="wc-button wc-button-secondary" href="{{ route('awards.show', $latestAward) }}">Xem kỳ vinh danh</a>
             @else
@@ -63,5 +70,11 @@
 
     <x-competition.rules :campaign-dates="$campaignDates" />
 
-    <section class="wc-container wc-section wc-join" aria-labelledby="join-heading"><div class="wc-join-card"><h2 id="join-heading">Cộng đồng lớn hơn.<span class="wc-mobile-break"></span> Bắt đầu từ lời mời của bạn.</h2><a class="wc-button wc-button-white" href="{{ $joinUrl }}"><x-competition.icon name="join-red" :size="18" />Tham gia ngay</a></div></section>
+    <section class="wc-container wc-section wc-join" aria-labelledby="join-heading"><div class="wc-join-card"><h2 id="join-heading">Cộng đồng lớn hơn.<span class="wc-mobile-break"></span> Bắt đầu từ lời mời của bạn.</h2>
+        <div class="wc-join-actions">
+            @foreach ($participationLinks as $destination => $label)
+                <a class="wc-button wc-button-white" href="{{ route($destination) }}"><x-competition.icon name="join-red" :size="18" />{{ $label }}</a>
+            @endforeach
+        </div>
+    </div></section>
 </x-competition.layout>

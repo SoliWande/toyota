@@ -21,9 +21,9 @@
                 @if ($submission->phone)<div><dt class="text-slate-500">Điện thoại</dt><dd class="mt-1">{{ $submission->phone }}</dd></div>@endif
                 <x-submission-address-details :submission="$submission" />
                 <div><dt class="text-slate-500">Ghi chú Sales</dt><dd class="mt-1 whitespace-pre-wrap break-words">{{ $submission->notes ?? 'Không có' }}</dd></div>
-                <div><dt class="text-slate-500">Thời điểm khai báo</dt><dd class="mt-1">{{ $submission->submitted_at->format('d/m/Y H:i') }}</dd></div>
+                <div><dt class="text-slate-500">Thời điểm khai báo</dt><dd class="mt-1">{{ \App\Services\CompetitionTime::local($submission->submitted_at)->format('d/m/Y H:i') }}</dd></div>
                 @if ($submission->reviewed_at)
-                    <div><dt class="text-slate-500">Admin đã duyệt / Thời điểm duyệt</dt><dd class="mt-1">{{ $submission->reviewer->name }} · {{ $submission->reviewed_at->format('d/m/Y H:i') }}</dd></div>
+                    <div><dt class="text-slate-500">Admin đã duyệt / Thời điểm duyệt</dt><dd class="mt-1">{{ $submission->reviewer->name }} · {{ \App\Services\CompetitionTime::local($submission->reviewed_at)->format('d/m/Y H:i') }}</dd></div>
                     <div><dt class="text-slate-500">Ghi chú admin</dt><dd class="mt-1 whitespace-pre-wrap break-words">{{ $submission->admin_note ?? 'Không có' }}</dd></div>
                     @if ($submission->rejection_reason)
                         <div><dt class="text-slate-500">Lý do từ chối</dt><dd class="mt-1 whitespace-pre-wrap break-words">{{ $submission->rejection_reason }}</dd></div>

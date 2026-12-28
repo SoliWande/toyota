@@ -151,7 +151,7 @@ class AwardPublicationFinalTest extends TestCase
 
     public function test_month_not_ended_pending_and_live_source_drift_block(): void
     {
-        $this->now = CarbonImmutable::parse('2026-10-31 23:59:59', config('app.timezone'));
+        $this->now = CarbonImmutable::parse('2026-10-31 23:59:59', config('app.business_timezone'));
         $this->assertContains('period_not_ended', $this->readiness()['blockers']);
         $this->now = CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC');
         $this->complete();

@@ -83,13 +83,13 @@ class RegistrationLookupStatesTest extends TestCase
         $response->assertDontSee('Đã vào group');
     }
 
-    private function receipt(CustomerSubmission $record): void
+    private function receipt(CustomerSubmission $record, array $confirmation = []): void
     {
         $request = Request::create('/');
         $request->setLaravelSession(session()->driver());
         DB::table('dealer_registration_receipts')->insert(['draft_key' => hash('sha256', Str::uuid()),
             'owner_key' => app(DealerRegistrationReceipt::class)->owner($request, $record->dealer), 'submission_id' => $record->id,
-            'confirmation' => Crypt::encryptString('{}'), 'expires_at' => now()->addDay(), 'created_at' => now()]);
+            'confirmation' => Crypt::encryptString(json_encode((object) $confirmation, JSON_THROW_ON_ERROR)), 'expires_at' => now()->addDay(), 'created_at' => now()]);
     }
 
     private function responsePayload(CustomerSubmission $record): array
@@ -136,6 +136,35 @@ class RegistrationLookupStatesTest extends TestCase
         $this->assertSame(0, DB::table('submission_verification_audits')->count());
     }
 
+    public static function historicalVehicles(): array
+    {
+        return [
+            ['veloz', 'toyotavnveloz'], ['hilux', '376631239337942'],
+            ['fortuner', '376631239337942'], ['fj', '376631239337942'],
+            [null, null], ['  ', null], ['camry', null],
+        ];
+    }
+
+    #[DataProvider('historicalVehicles')]
+    public function test_historical_model_or_missing_vehicle_on_both_pages(?string $model, ?string $group): void
+    {
+        $record = CustomerSubmission::factory()->create([
+            'phone' => '0990000071', 'license_plate' => '51K90071',
+            'vehicle_description' => null, 'vehicle_model' => $model,
+        ]);
+        $this->receipt($record, ['phone' => $record->phone, 'license_plate' => $record->license_plate]);
+        $this->change($record, 'group', ['group_progress' => 'not_requested']);
+        $success = $this->get(route('dealers.registrations.success', $record->dealer->slug))->assertOk();
+        $lookup = $this->lookup($record)->assertViewHas('result', fn ($dto) => $dto['kind'] === 'not_requested');
+        foreach ([$success, $lookup] as $page) {
+            if ($group === null) {
+                $page->assertDontSee('facebook.com/groups/', false)->assertSee('aria-disabled="true"', false);
+            } else {
+                $page->assertSee('href="https://web.facebook.com/groups/'.$group.'"', false);
+            }
+        }
+    }
+
     public function test_admin_confirmed_not_requested_renders_dedicated_d12_with_passive_official_group_link(): void
     {
         $record = $this->record();
@@ -157,7 +186,7 @@ class RegistrationLookupStatesTest extends TestCase
             ->assertSee('Bước tiếp theo: vào group')->assertSee('Đã nhận thông tin của bạn')
             ->assertSee('Xin vào group và trả lời đúng số điện thoại, biển số.')
             ->assertSee('aria-current="step"', false)
-            ->assertSee('href="https://www.facebook.com/groups/376631239337942"', false)
+            ->assertSee('href="https://web.facebook.com/groups/toyotavnveloz"', false)
             ->assertSee('target="_blank" rel="noopener noreferrer"', false)
             ->assertDontSee('Đã tìm thấy đăng ký')->assertDontSee('Mở group Facebook')
             ->assertDontSee('<h3>Cộng đồng Toyota Veloz &amp; Hilux</h3>', false);
@@ -237,6 +266,22 @@ class RegistrationLookupStatesTest extends TestCase
         }
     }
 
+    public function test_invalid_supplement_preserves_the_open_request_and_accepts_a_corrected_profile(): void
+    {
+        $record = $this->record();
+        $this->receipt($record);
+        $this->change($record, 'supplement', ['supplement_reason' => 'facebook_unavailable']);
+        $before = $record->fresh()->getRawOriginal();
+        $payload = $this->responsePayload($record);
+        $url = route('dealers.lookup.supplement', $record->dealer->slug);
+        $this->post($url, array_replace($payload, ['facebook_profile_url' => 'facebook.com/abc']))
+            ->assertStatus(422)->assertSee('facebook.com/abc')->assertSee('Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.');
+        $this->assertSame($before, $record->fresh()->getRawOriginal());
+        $this->post($url, array_replace($payload, ['facebook_profile_url' => 'facebook.com/profile.php?id=123456789']))
+            ->assertRedirect(route('dealers.lookup.supplemented', $record->dealer->slug));
+        $this->assertSame('https://facebook.com/profile.php?id=123456789', $record->fresh()->facebook_url);
+    }
+
     public function test_invalid_response_is_inline_retained_not_d08_and_not_flushed_to_session(): void
     {
         $record = $this->record();
@@ -244,7 +289,7 @@ class RegistrationLookupStatesTest extends TestCase
         $this->change($record, 'supplement', ['supplement_reason' => 'facebook_unavailable']);
         $payload = array_replace($this->responsePayload($record), ['facebook_profile_url' => 'https://example.invalid/synthetic']);
         $response = $this->post(route('dealers.lookup.supplement', $record->dealer->slug), $payload)->assertStatus(422)
-            ->assertSee('Liên kết Facebook không hợp lệ.')->assertSee('aria-invalid="true"', false)
+            ->assertSee('Vui lòng nhập đường dẫn trang Facebook cá nhân hợp lệ.')->assertSee('aria-invalid="true"', false)
             ->assertDontSee('data-lookup-kind="supplemented"', false);
         $this->assertTrue($response->viewData('result')['supplement_value'] === $payload['facebook_profile_url']);
         $this->assertSame('open', app(SubmissionVerification::class)->state($record->id)->supplement_state);

@@ -33,6 +33,7 @@ class RegistrationLookupResultPanelTest extends TestCase
         $dealer->forceFill(['id' => 1, 'slug' => 'synthetic-panel', 'name' => 'Synthetic Dealer', 'phone' => $phone, 'is_active' => true]);
         $dealer->exists = true; // Simulate the persisted Dealer used by the actual lookup controller.
         $result = array_replace(['kind' => $kind, 'masked_name' => 'S** O**', 'vehicle' => 'Hilux',
+            'group_url' => 'https://web.facebook.com/groups/376631239337942',
             'group_confirmed' => false, 'reason' => 'Lý do đã được backend xác nhận.',
             'supplement_key' => 'synthetic-view-only', 'verification_version' => str_repeat('a', 64)], $extra);
         $queries = [];
@@ -104,9 +105,9 @@ class RegistrationLookupResultPanelTest extends TestCase
     {
         config(['dealer-registration.group_url' => null]);
         foreach (['not_requested', 'member'] as $kind) {
-            [$html] = $this->renderPanel($kind);
+            [$html] = $this->renderPanel($kind, ['group_url' => null]);
             $this->assertStringContainsString('aria-disabled="true"', $html);
-            $this->assertStringNotContainsString('href="https://www.facebook.com/groups/', $html);
+            $this->assertStringNotContainsString('facebook.com/groups/', $html);
         }
     }
 }

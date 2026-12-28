@@ -72,7 +72,7 @@ final class CallAuditFreezeFixtures
     public function award(): Award
     {
         return $this->create(fn () => Award::factory()->create([
-            'title' => $this->tag, 'period_start' => '2026-10-01', 'period_end' => '2026-11-01',
+            'title' => $this->tag, 'period_start' => '2026-09-30 17:00:00', 'period_end' => '2026-10-31 17:00:00',
         ]));
     }
 

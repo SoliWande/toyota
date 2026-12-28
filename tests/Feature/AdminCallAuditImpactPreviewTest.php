@@ -234,7 +234,7 @@ class AdminCallAuditImpactPreviewTest extends TestCase
 
     public static function boundaries(): array
     {
-        return [['2026-10-01 00:00:00', true], ['2026-10-31 23:59:59', true], ['2026-11-01 00:00:00', false], ['2026-09-30 23:59:59', false]];
+        return [['2026-09-30 17:00:00', true], ['2026-10-31 16:59:59', true], ['2026-10-31 17:00:00', false], ['2026-09-30 16:59:59', false]];
     }
 
     public function test_changed_source_dealer_status_and_sales_role_are_context_not_penalty(): void

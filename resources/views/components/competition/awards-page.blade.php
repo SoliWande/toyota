@@ -15,7 +15,7 @@
                 <x-competition.award-panel :award="$selectedAward" />
                 @if ($detail && $selectedAward)
                     <div class="wc-aw-snapshot-note">
-                        <p>{{ $selectedAward->period_start->format('d/m/Y') }} – {{ $selectedAward->period_end->subDay()->format('d/m/Y') }} · Công bố {{ $selectedAward->published_at->format('d/m/Y H:i') }}</p>
+                        <p>{{ \App\Services\CompetitionTime::local($selectedAward->period_start)->format('d/m/Y') }} – {{ \App\Services\CompetitionTime::local($selectedAward->period_end)->subDay()->format('d/m/Y') }} · Công bố {{ \App\Services\CompetitionTime::local($selectedAward->published_at)->format('d/m/Y H:i') }}</p>
                         <p>Kết quả đã lưu tại thời điểm công bố. Thành tích được duyệt sau đó không thay đổi lịch sử này.</p>
                         <a href="{{ route('awards.index', $periodType === '' ? [] : ['period_type' => $periodType]) }}">← Lịch sử vinh danh</a>
                     </div>
