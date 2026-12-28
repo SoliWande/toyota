@@ -18,7 +18,7 @@ use App\Models\User;
 use App\Services\AdminSubmissionQueue;
 use App\Services\AdministrativeDivisions;
 use App\Services\ApprovedSubmissionFinder;
-use App\Services\CompetitionTime;
+use App\Services\CustomerListExport;
 use App\Services\LeaderboardService;
 use App\Services\RegistrationPhone;
 use App\Services\SubmissionCollisionAudit;
@@ -27,13 +27,22 @@ use App\Services\SubmissionVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubmissionReviewController extends Controller
 {
+    public function export(SubmissionQueueRequest $request, CustomerListExport $export): StreamedResponse
+    {
+        $this->authorize('export', CustomerSubmission::class);
+
+        return $export->download($request->safe()->except(['page', 'selected']));
+    }
+
     public function index(SubmissionQueueRequest $request, AdminSubmissionQueue $queue): View|RedirectResponse
     {
         $this->authorize('review', new CustomerSubmission);
@@ -41,31 +50,7 @@ class SubmissionReviewController extends Controller
         $status = $request->has('status') ? ($filters['status'] ?? '') : SubmissionStatus::Pending->value;
         $filters['status'] = $status;
         $workflow = $filters['workflow'] ?? ($status !== '' ? $status : null);
-        $query = CustomerSubmission::query();
-        if (! empty($filters['dealer_id'])) {
-            $query->where('customer_submissions.dealer_id', $filters['dealer_id']);
-        }
-        if (! empty($filters['sales_id'])) {
-            $query->where('sales_id', $filters['sales_id']);
-        }
-        if (isset($filters['q']) && $filters['q'] !== '') {
-            $search = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
-            $query->where(function ($query) use ($search) {
-                foreach (['customer_name', 'phone', 'phone_normalized', 'license_plate', 'facebook_url'] as $field) {
-                    $query->orWhereRaw($field." LIKE ? ESCAPE '!'", [$search]);
-                }
-            });
-        }
-        if (! empty($filters['submitted_from'])) {
-            $query->where('submitted_at', '>=', CompetitionTime::storage(CompetitionTime::day($filters['submitted_from'])));
-        }
-        if (! empty($filters['submitted_to'])) {
-            $query->where('submitted_at', '<', CompetitionTime::storage(CompetitionTime::day($filters['submitted_to'])->addDay()));
-        }
-
-        if (! empty($filters['source'])) {
-            $query->where('source', $filters['source']);
-        }
+        $query = $queue->filtered($filters);
         $groups = $queue->groups($query);
         $tabCounts = array_map('count', $groups);
         if ($workflow !== null) {
@@ -115,6 +100,9 @@ class SubmissionReviewController extends Controller
             'editingAvailable' => Schema::hasTable('submission_edits'),
             'status' => $status,
             'filters' => $filters,
+            // The default pending tab is implicit. An unfiltered download includes every status.
+            'exportFilters' => array_filter($request->safe()->except(['page', 'selected']), filled(...))
+                ? Arr::except($filters, ['page', 'selected']) : [],
             'dealers' => Dealer::orderBy('name')->get(['id', 'name', 'code']),
         ]);
     }

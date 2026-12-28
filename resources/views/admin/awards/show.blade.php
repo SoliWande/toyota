@@ -12,6 +12,8 @@
     @else
         <p class="my-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">Đã công bố lúc {{ \App\Services\CompetitionTime::local($award->published_at)->format('d/m/Y H:i') }} bởi {{ $award->publisher->name }}. Kết quả lịch sử đã được lưu cố định.</p>
         <x-award-results :sales="$award->winners->filter(fn ($winner) => $winner->winner_type === \App\Enums\AwardWinnerType::Sales)" :dealers="$award->winners->filter(fn ($winner) => $winner->winner_type === \App\Enums\AwardWinnerType::Dealer)" />
-        <a href="{{ route('awards.show', $award) }}" class="mt-7 inline-block text-sm font-semibold text-red-600 hover:underline">Xem trang công bố public</a>
+        @if ($award->period_type === \App\Enums\AwardPeriod::Monthly)
+            <a href="{{ route('awards.show', $award) }}" class="mt-7 inline-block text-sm font-semibold text-red-600 hover:underline">Xem trang công bố public</a>
+        @endif
     @endif
 </x-admin.layout>

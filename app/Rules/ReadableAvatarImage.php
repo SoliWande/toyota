@@ -8,6 +8,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class ReadableAvatarImage implements ValidationRule
 {
+    public function __construct(private string $label = 'Ảnh đại diện') {}
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         // SplFileInfo::getRealPath() can be false for an otherwise readable upload.
@@ -21,9 +23,9 @@ class ReadableAvatarImage implements ValidationRule
 
         $dimensions = @getimagesize($path);
         if (! $dimensions) {
-            $fail('Ảnh đại diện phải là ảnh JPG, PNG hoặc WebP hợp lệ.');
+            $fail($this->label.' phải là ảnh JPG, PNG hoặc WebP hợp lệ.');
         } elseif ($dimensions[0] > 4096 || $dimensions[1] > 4096) {
-            $fail('Kích thước ảnh đại diện không được vượt quá 4096 × 4096 px.');
+            $fail('Kích thước '.mb_strtolower($this->label).' không được vượt quá 4096 × 4096 px.');
         }
     }
 }

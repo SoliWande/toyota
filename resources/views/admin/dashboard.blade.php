@@ -1,7 +1,12 @@
 <x-admin.layout title="Tổng quan">
     @vite('resources/css/admin-overview.css')
     @php
-        $number = fn ($value) => number_format($value, 0, ',', '.');
+        $number = fn ($value) => number_format($value ?? 0, 0, ',', '.');
+        $progress = static fn (?int $value, ?int $total) => $total > 0 && $value > 0
+            ? min(100, $value * 100 / $total)
+            : 0;
+        $monthlyProgress = $progress($overview['approved_month'], $stats['month_submissions']);
+        $dealerProgress = $progress($overview['qualified_dealers'], $stats['dealers']);
         $pendingUrl = route('admin.submissions.index', ['status' => 'pending']);
         $leaders = $ranking === 'sales' ? $topSales : $topDealers;
         $dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -35,8 +40,16 @@
         <div class="ao-stats-head"><h2>Tổng quan chương trình</h2><p>Bấm vào số để mở danh sách đã lọc</p></div>
         <section class="ao-stats" aria-label="Tổng quan chương trình">
             <div class="ao-kpis">
-                <div class="ao-kpi ao-card"><div class="ao-kpi-label"><span>CHỈ SỐ CHÍNH</span><h3>Khách đã xác minh tháng này</h3></div><div class="ao-kpi-value"><strong>{{ $number($overview['approved_month']) }}</strong><p>khách · tháng {{ $monthStart->format('m/Y') }}</p></div><div class="ao-track" aria-hidden="true"><i></i></div></div>
-                <div class="ao-kpi ao-card"><div class="ao-kpi-label"><span>CHỈ SỐ PHỤ</span><h3>Đại lý có từ 5 khách đã xác minh</h3></div><div class="ao-kpi-value"><strong>{{ $number($overview['qualified_dealers']) }}</strong><p>/ {{ $number($stats['dealers']) }} đại lý tham gia</p></div><div class="ao-track ao-track-secondary" aria-hidden="true"><i></i></div></div>
+                <div class="ao-kpi ao-card">
+                    <div class="ao-kpi-label"><span>CHỈ SỐ CHÍNH</span><h3>Khách đã xác minh tháng này</h3></div>
+                    <div class="ao-kpi-value"><strong>{{ $number($overview['approved_month']) }}</strong><p>khách · tháng {{ $monthStart->format('m/Y') }}</p></div>
+                    <div class="ao-track" aria-hidden="true">@if ($monthlyProgress > 0)<i style="width:{{ $monthlyProgress }}%"></i>@endif</div>
+                </div>
+                <div class="ao-kpi ao-card">
+                    <div class="ao-kpi-label"><span>CHỈ SỐ PHỤ</span><h3>Đại lý có từ 5 khách đã xác minh</h3></div>
+                    <div class="ao-kpi-value"><strong>{{ $number($overview['qualified_dealers']) }}</strong><p>/ {{ $number($stats['dealers']) }} đại lý tham gia</p></div>
+                    <div class="ao-track ao-track-secondary" aria-hidden="true">@if ($dealerProgress > 0)<i style="width:{{ $dealerProgress }}%"></i>@endif</div>
+                </div>
             </div>
             @foreach ([['dealers' => 'Tổng đại lý', 'active_dealers' => 'Đại lý hoạt động', 'sales' => 'Tổng sales', 'active_sales' => 'Sales hoạt động', 'pending_sales' => 'Sales chờ duyệt'], ['submissions' => 'Tổng khách hàng', 'approved_submissions' => 'Khách đã duyệt', 'pending_submissions' => 'Chờ xác minh', 'week_submissions' => 'Khai báo tuần này', 'month_submissions' => 'Khai báo tháng này']] as $row)
                 <div class="ao-stat-row">

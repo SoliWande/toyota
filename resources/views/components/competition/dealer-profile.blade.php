@@ -1,9 +1,9 @@
-@props(['dealer', 'standing' => null, 'months' => [], 'phones' => [], 'photoUrl' => null])
-<x-competition.layout :title="$dealer->name.' | Toyota Competition'" :sticky-footer="true" :dealer-profile="true">
+@props(['dealer', 'standing' => null, 'months' => [], 'phones' => [], 'photoUrl' => null, 'sharingMetadata' => null])
+<x-competition.layout :title="$dealer->name.' | Toyota Competition'" :sticky-footer="true" :dealer-profile="true" :sharing-metadata="$sharingMetadata">
 <article class="wc-container wc-d-profile">
     <a class="wc-d-back" href="{{ route('dealers.index') }}"><x-competition.dealer-icon name="back-18" :size="18" />Tất cả đại lý</a>
-    <div class="wc-d-banner">@if ($photoUrl)<img class="wc-d-photo" src="{{ $photoUrl }}" alt="{{ $dealer->name }}" width="1200" height="280">@else<span class="wc-d-desktop"><x-competition.dealer-icon name="image-36" :size="36" /></span><span class="wc-d-mobile"><x-competition.dealer-icon name="image-28" :size="28" /></span><p>Ảnh đại lý</p>@endif</div>
-    <div class="wc-d-profile-heading"><div><h1>{{ $dealer->name }}</h1><p>{{ $dealer->code }} · {{ $dealer->province }}</p>@unless ($dealer->is_active)<p class="wc-d-inactive">Đại lý hiện ngừng nhận đăng ký.</p>@endunless</div>
+    <div class="wc-d-banner"><img class="wc-d-photo" src="{{ $photoUrl ?? asset(\App\Services\DealerSharingMetadata::DEFAULT_IMAGE) }}" alt="" width="1200" height="280"></div>
+    <div class="wc-d-profile-heading"><div><h1>{{ $dealer->name }}</h1><p>{{ $dealer->code }}@if (filled($dealer->province)) · {{ $dealer->province }}@endif</p>@unless ($dealer->is_active)<p class="wc-d-inactive">Đại lý hiện ngừng nhận đăng ký.</p>@endunless</div>
     @if ($dealer->is_active)<a class="wc-button wc-button-red wc-d-join wc-d-desktop" href="{{ route('dealers.profile', $dealer->slug) }}#registration"><x-competition.dealer-icon name="arrow-18" :size="18" />Đăng ký tham gia cùng đại lý</a>@endif</div>
     <div class="wc-d-profile-grid"><div class="wc-d-performance">
         <div class="wc-d-stats"><section class="wc-d-stat"><span class="wc-d-stat-symbol"><span class="wc-d-desktop"><x-competition.dealer-icon name="users-24" :size="24" /></span><span class="wc-d-mobile"><x-competition.dealer-icon name="users-16" :size="16" /></span></span><div><strong>{{ number_format($standing->score ?? 0, 0, ',', '.') }}</strong><p>Thành viên đã xác minh</p></div></section>

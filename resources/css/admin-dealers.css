@@ -64,6 +64,8 @@
 .ad-admin .dc-fields label{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:18px;font-weight:500;min-width:0}
 .ad-admin .dc-fields :is(input,select){height:44px;border:1px solid #e3e3e8;border-radius:12px;padding:0 14px;background:white;color:#111;font:400 14px/20px Inter,sans-serif;min-width:0;width:100%}
 .ad-admin .dc-fields input::placeholder{color:#8e8e93}
+.ad-admin .dc-photo-field{grid-column:1/-1;min-width:0}
+.ad-admin .dc-photo-field input[type=file]{height:auto;padding:8px 14px;font-size:13px}
 .ad-admin .dc-fields select{appearance:none;padding-right:36px;background:white url('../../public/admin/icons/c04-down.png') no-repeat right 14px center;background-size:14px}
 .ad-admin .dc-fields select:has(option[value=""]:checked){color:#8e8e93}
 .ad-admin .dc-modal :is(.ad-button-dark,.ad-button-danger){border:0}

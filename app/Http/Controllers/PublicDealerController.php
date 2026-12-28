@@ -8,6 +8,7 @@ use App\Services\DealerCallPhone;
 use App\Services\DealerDirectoryProvinces;
 use App\Services\DealerProfile;
 use App\Services\DealerRegistrationDraft;
+use App\Services\DealerSharingMetadata;
 use App\Services\LeaderboardService;
 use App\Services\ToyotaRealisticDemo;
 use Carbon\CarbonImmutable;
@@ -16,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use LogicException;
@@ -26,14 +26,14 @@ class PublicDealerController extends Controller
     // Directory projection excludes account relations and internal source data.
     private const PUBLIC_FIELDS = ['id', 'slug', 'name', 'code', 'province', 'address', 'phone', 'website', 'facebook_url', 'zalo_url', 'opening_hours', 'is_active'];
 
-    public function index(Request $request, LeaderboardService $leaderboard, DealerDirectoryProvinces $provinceOptions): View
+    public function index(Request $request, LeaderboardService $leaderboard, DealerDirectoryProvinces $provinceOptions, DealerSharingMetadata $sharing): View
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:255'], 'province' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', Rule::in(['members', 'name', 'rank'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])], 'page' => ['nullable', 'integer', 'min:1']]);
         $filters['sort'] ??= 'members';
         $filters['direction'] ??= $filters['sort'] === 'members' ? 'desc' : 'asc';
-        $query = Dealer::query()->select(array_map(fn ($field) => 'dealers.'.$field, array_diff(self::PUBLIC_FIELDS, ['phone'])))
+        $query = Dealer::query()->select(array_map(fn ($field) => 'dealers.'.$field, [...array_diff(self::PUBLIC_FIELDS, ['phone']), 'photo_path']))
             ->leftJoinSub($leaderboard->dealers(LeaderboardPeriod::AllTime), 'standing', 'standing.id', '=', 'dealers.id')
             // Operator-confirmed B14 definition: members are approved profiles.
             // Keep the existing eligibility, historical attribution and demo exclusion.
@@ -65,6 +65,12 @@ class PublicDealerController extends Controller
         $query->orderBy('dealers.id');
         $state = array_filter(array_intersect_key($filters, array_flip(['q', 'province', 'sort', 'direction'])), fn ($value) => $value !== null && $value !== '');
         $dealers = $query->paginate(20)->appends($state);
+        $dealers->through(function (Dealer $dealer) use ($sharing) {
+            $dealer->photo_url = $sharing->imageFor($dealer)['url'];
+            unset($dealer->photo_path);
+
+            return $dealer;
+        });
         $groups ??= $provinceOptions->groups();
 
         return view('dealers.index', [
@@ -74,10 +80,10 @@ class PublicDealerController extends Controller
         ]);
     }
 
-    public function competition(int $dealer, LeaderboardService $leaderboard, DealerCallPhone $phones): Response
+    public function competition(int $dealer, LeaderboardService $leaderboard, DealerCallPhone $phones, DealerSharingMetadata $sharing): Response
     {
         $model = Dealer::select([...self::PUBLIC_FIELDS, 'photo_path'])->findOrFail($dealer);
-        $photoUrl = $model->photo_path && Storage::disk('dealer_photos')->exists($model->photo_path) ? route('dealers.photo', $model->id) : null;
+        $sharingMetadata = $sharing->forDealer($model);
         unset($model->photo_path);
         $callPhones = $phones->allForDealer($model);
         if ($callPhones === []) {
@@ -94,7 +100,8 @@ class PublicDealerController extends Controller
         }
 
         return response()->view('dealers.competition', ['dealer' => $model, 'standing' => $standing,
-            'months' => $months, 'phones' => $callPhones, 'photoUrl' => $photoUrl])->header('Cache-Control', 'no-store, private');
+            'months' => $months, 'phones' => $callPhones, 'photoUrl' => $sharingMetadata['image'], 'sharingMetadata' => $sharingMetadata])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function legacy(int $dealer, DealerProfile $profile): RedirectResponse
@@ -102,7 +109,7 @@ class PublicDealerController extends Controller
         return redirect()->to($profile->url(Dealer::select(['id', 'slug'])->findOrFail($dealer)), 301);
     }
 
-    public function show(string $slug, LeaderboardService $leaderboard, Request $request, DealerRegistrationDraft $drafts): Response
+    public function show(string $slug, LeaderboardService $leaderboard, Request $request, DealerRegistrationDraft $drafts, DealerSharingMetadata $sharing): Response
     {
         // Historical ranking entries may belong to an inactive Dealer.
         $dealer = Dealer::query()->select([...self::PUBLIC_FIELDS, 'photo_path'])->where('slug', $slug)->firstOrFail();
@@ -130,6 +137,7 @@ class PublicDealerController extends Controller
 
         return response()->view('dealers.show', [
             'dealer' => $dealer, 'standing' => $standing, 'dealerOwnerCount' => $dealerOwnerCount,
+            'sharingMetadata' => $sharing->forDealer($dealer),
             'stepOneValues' => $draft['values'] ?? [], 'stepOneErrors' => $draft['errors'] ?? [],
             'duplicatePhone' => $draft['duplicate'] ?? false,
         ])->header('Cache-Control', 'no-store, private');

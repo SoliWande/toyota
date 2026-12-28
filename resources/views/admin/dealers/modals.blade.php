@@ -1,7 +1,7 @@
 @foreach (['create' => null, 'edit' => $selected] as $mode => $editing)
     @if ($mode === 'create' || $editing)
         <x-admin.modal :id="'dc-'.$mode" :title="$mode === 'create' ? 'Thêm đại lý' : 'Sửa thông tin đại lý'" :subtitle="$editing ? $editing->name.' · '.$editing->code : 'Đại lý mới sẽ có mã QR và standee ngay sau khi tạo.'" class="dc-modal">
-            <form id="dc-form-{{ $mode }}" method="POST" action="{{ $editing ? route('admin.dealers.update', $editing) : route('admin.dealers.store') }}" data-dc-form>
+            <form id="dc-form-{{ $mode }}" method="POST" action="{{ $editing ? route('admin.dealers.update', $editing) : route('admin.dealers.store') }}" enctype="multipart/form-data" data-dc-form>
                 @csrf @if ($editing) @method('PUT') @endif
                 <input type="hidden" name="is_active" value="{{ $editing ? (int) $editing->is_active : 1 }}">
                 <div class="dc-fields">
@@ -12,6 +12,7 @@
                             <small data-dc-field-error="{{ $field }}" hidden></small>
                         </label>
                     @endforeach
+                    @include('admin.dealers.photo', ['photoId' => 'dc-'.$mode.'-photo'])
                 </div>
                 <div class="dc-note"><img src="{{ asset('admin/icons/c04-info.png') }}" width="16" height="16" alt=""><p>{{ $editing ? 'Đổi mã đại lý không làm đổi link QR đã in.' : 'Quản lý đại lý tự đăng ký tài khoản, admin duyệt ở mục Duyệt tài khoản.' }}</p></div>
                 <p data-dc-form-error class="dc-error" role="alert" hidden></p>

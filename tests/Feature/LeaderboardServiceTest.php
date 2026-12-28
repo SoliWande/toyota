@@ -102,7 +102,7 @@ class LeaderboardServiceTest extends TestCase
         $salesRow = (array) $service->sales(LeaderboardPeriod::AllTime)->first();
         $dealerRow = (array) $service->dealers(LeaderboardPeriod::AllTime)->first();
         $this->assertSame(['id', 'name', 'dealer_name', 'score', 'rank'], array_keys($salesRow));
-        $this->assertSame(['id', 'name', 'code', 'score', 'rank'], array_keys($dealerRow));
+        $this->assertSame(['id', 'name', 'code', 'province', 'score', 'rank'], array_keys($dealerRow));
     }
 
     public function test_aggregation_uses_two_queries_regardless_of_participant_count(): void

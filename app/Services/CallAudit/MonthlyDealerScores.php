@@ -26,7 +26,7 @@ final class MonthlyDealerScores
         return DB::query()->fromSub($ids, 'subjects')->join('dealers', 'dealers.id', '=', 'subjects.id')
             ->leftJoinSub($raw, 'raw_scores', 'raw_scores.id', '=', 'subjects.id')
             ->leftJoinSub($penalties, 'penalties', 'penalties.dealer_id', '=', 'subjects.id')
-            ->select(['dealers.id', 'dealers.name', 'dealers.code', 'raw_scores.achieved_at'])
+            ->select(['dealers.id', 'dealers.name', 'dealers.code', 'dealers.province', 'raw_scores.achieved_at'])
             ->selectRaw('COALESCE(raw_scores.score,0) AS raw_score, COALESCE(penalties.penalty_points,0) AS penalty_points')
             ->selectRaw($net.' AS net_score, GREATEST(0,'.$net.') AS display_score, GREATEST(0,'.$net.') AS score');
     }

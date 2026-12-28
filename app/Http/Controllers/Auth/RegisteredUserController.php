@@ -21,7 +21,8 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         return view('auth.register', [
-            'dealers' => Dealer::where('is_active', true)->withExists('manager')->orderBy('name')->orderBy('id')->get(['id', 'name']),
+            'dealers' => Dealer::select(['id', 'name', 'province'])->where('is_active', true)
+                ->withExists('manager')->orderBy('name')->orderBy('id')->get(),
         ]);
     }
 

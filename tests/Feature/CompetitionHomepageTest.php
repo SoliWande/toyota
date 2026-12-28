@@ -20,12 +20,12 @@ class CompetitionHomepageTest extends TestCase
     public function test_home_has_b01_sections_and_only_real_navigation_targets(): void
     {
         $response = $this->get(route('home'))->assertOk();
-        $response->assertSee('competition-site')->assertSee('competition/hero-mobile.png')
-            ->assertSee('competition/hero-desktop.png')->assertSee('Lấy mã QR của đại lý')
-            ->assertSee('Top đại lý tháng này')->assertSee('Giải thưởng mỗi tháng')
+        $response->assertSee('competition-site')->assertSee('competition/hero-mobile.jpg')
+            ->assertSee('competition/hero-desktop.jpg')->assertSee('Lấy mã QR của đại lý')
+            ->assertSee('Top đại lý tháng này')
             ->assertSee(route('dealers.index'))->assertSee(route('campaign.rules'))
             ->assertDontSee('public-journey')->assertDontSee('1900 xxxx');
-        $this->assertSame(11, substr_count($response->getContent(), '<details>'));
+        $this->assertSame(8, substr_count($response->getContent(), '<details>'));
         $this->assertSame(4, substr_count($response->getContent(), 'class="wc-step"'));
         $this->assertSame(2, substr_count($response->getContent(), 'href="'.route('register').'"'));
         $this->assertDoesNotMatchRegularExpression('/href="(?:|#|tel:undefined|tel:)"/', $response->getContent());
@@ -33,18 +33,9 @@ class CompetitionHomepageTest extends TestCase
 
     public function test_unconfirmed_prizes_and_dates_never_use_figma_sample_values(): void
     {
-        config(['dealer-registration.campaign_start' => null, 'dealer-registration.campaign_end' => null]);
         $response = $this->get(route('home'))->assertOk();
-        $this->assertSame(2, substr_count($response->getContent(), 'class="wc-stat-pending">[Chờ TMV]'));
+        $response->assertDontSee('[Chờ TMV]')->assertDontSee('Thời gian chương trình')->assertDontSee('Giải thưởng');
         $response->assertDontSee('>87<', false)->assertDontSee('>1.126<', false);
-    }
-
-    public function test_configured_dates_are_used_and_invalid_dates_fail_safely(): void
-    {
-        config(['dealer-registration.campaign_start' => '2026-12-01', 'dealer-registration.campaign_end' => '2027-01-31']);
-        $this->get(route('home'))->assertOk()->assertSee('01/12/2026 – 31/01/2027');
-        config(['dealer-registration.campaign_start' => 'invalid-date']);
-        $this->get(route('home'))->assertOk()->assertDontSee('invalid-date');
     }
 
     public function test_ranking_displays_vietnam_time_with_utc_storage(): void
@@ -55,7 +46,7 @@ class CompetitionHomepageTest extends TestCase
 
     public function test_footer_does_not_create_unsafe_privacy_or_hotline_links(): void
     {
-        config(['dealer-registration.privacy_url' => 'javascript:alert(1)', 'dealer-registration.hotline' => 'undefined']);
+        config(['dealer-registration.privacy_url' => 'javascript:alert(1)']);
         $this->get(route('home'))->assertOk()->assertDontSee('javascript:')->assertDontSee('href="tel:', false);
     }
 

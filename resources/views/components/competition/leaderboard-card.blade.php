@@ -11,6 +11,6 @@
     </span>
     <span class="wc-lb-place">Hạng {{ $rank }}</span>
     <span class="wc-lb-dealer-name">{{ $leader->name }}</span>
-    <span class="wc-lb-dealer-code">{{ $leader->code }}</span>
+    <span class="wc-lb-dealer-code">{{ $leader->code }}@if (filled($leader->province ?? null)) · {{ $leader->province }}@endif</span>
     <span class="wc-lb-points"><strong>{{ number_format($leader->score, 0, ',', '.') }}</strong><span>điểm</span></span>
 </a>

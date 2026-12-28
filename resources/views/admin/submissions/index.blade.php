@@ -3,11 +3,8 @@
     @php
         $number = fn ($value) => number_format($value, 0, ',', '.');
         $queueUrl = fn ($changes = []) => route('admin.submissions.index', array_replace($filters, $changes));
-        $maskPhone = function ($phone) {
-            $digits = preg_replace('/\D/', '', $phone ?? '');
-            return strlen($digits) >= 9 && strlen($digits) <= 15 ? substr($digits, 0, 2).str_repeat('*', strlen($digits) - 6).substr($digits, -4) : '';
-        };
-        $maskPlate = fn ($plate) => filled($plate) ? substr(\App\Services\SubmissionIntake::plate($plate), 0, 3).'-xxx.xx' : '';
+        $maskPhone = \App\Services\AdminSubmissionQueue::maskPhone(...);
+        $maskPlate = \App\Services\AdminSubmissionQueue::maskPlate(...);
         $from = filled($filters['submitted_from'] ?? null) ? \Carbon\CarbonImmutable::parse($filters['submitted_from']) : null;
         $to = filled($filters['submitted_to'] ?? null) ? \Carbon\CarbonImmutable::parse($filters['submitted_to']) : null;
         $dateLabel = implode(' – ', array_filter([$from?->format($to && $to->year === $from->year ? 'd/m' : 'd/m/Y'), $to?->format('d/m/Y')]));
@@ -20,7 +17,14 @@
         <header class="cq-head"><h1>Duyệt khách hàng</h1><p aria-hidden="true"></p></header>
         {{-- Flag-priority subtitle is blocked until geographic/burst contracts exist. --}}
         <div class="cq-toolbar">
-            <x-admin.tabs :items="$tabs" :active="$workflow" />
+            <div class="cq-toolbar-actions">
+                <x-admin.tabs :items="$tabs" :active="$workflow" />
+                @can('export', \App\Models\CustomerSubmission::class)
+                    <x-admin.button variant="secondary" size="42" :href="route('admin.submissions.export', $exportFilters)" class="cq-export">
+                        <img src="{{ asset('admin/icons/c05-download.png') }}" width="16" height="16" alt="">Xuất danh sách khách hàng
+                    </x-admin.button>
+                @endcan
+            </div>
             <form method="GET" action="{{ route('admin.submissions.index') }}" class="cq-filters" data-cq-filters>
                 <input type="hidden" name="status" value="{{ $status }}">
                 @if ($workflow)<input type="hidden" name="workflow" value="{{ $workflow }}">@endif
@@ -28,7 +32,7 @@
                 <label class="cq-search"><img src="{{ asset('admin/icons/c02-search.png') }}" width="16" height="16" alt=""><input name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Tên, SĐT, biển số, Facebook" aria-label="Tên, SĐT, biển số, Facebook" maxlength="255"></label>
                 <select class="cq-dealer" name="dealer_id" aria-label="Tất cả đại lý"><option value="">Tất cả đại lý</option>@foreach ($dealers as $dealer)<option value="{{ $dealer->id }}" @selected((string) ($filters['dealer_id'] ?? '') === (string) $dealer->id)>{{ $dealer->name }}</option>@endforeach</select>
                 <select class="cq-source" name="source" aria-label="Tất cả nguồn"><option value="">Tất cả nguồn</option><option value="dealer_qr" @selected(($filters['source'] ?? '') === 'dealer_qr')>QR đại lý</option><option disabled>Khai báo tay</option><option disabled>Link sales</option></select>
-                <div class="cq-dates"><span>{{ $dateLabel }}</span><input type="date" name="submitted_from" aria-label="Từ ngày khai báo" value="{{ $filters['submitted_from'] ?? '' }}"><input type="date" name="submitted_to" aria-label="Đến ngày khai báo" value="{{ $filters['submitted_to'] ?? '' }}"></div>
+                <div class="cq-dates"><span>{{ $dateLabel ?: 'Chọn ngày' }}</span><input type="date" name="submitted_from" aria-label="Từ ngày khai báo" value="{{ $filters['submitted_from'] ?? '' }}"><input type="date" name="submitted_to" aria-label="Đến ngày khai báo" value="{{ $filters['submitted_to'] ?? '' }}"></div>
                 <x-admin.button variant="warning-soft" size="38" class="cq-flags" disabled><img src="{{ asset('admin/icons/c02-flag.png') }}" width="16" height="16" alt="">Chỉ ca bị gắn cờ</x-admin.button>
             </form>
         </div>

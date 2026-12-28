@@ -9,6 +9,26 @@ function errorText(element, message) {
     element.textContent = message;
     element.hidden = !message;
 }
+function bindPhotoPreviews(root) {
+    root.querySelectorAll('[data-dealer-photo-input]').forEach(input => {
+        const preview = input.form.querySelector('[data-dealer-photo-preview]');
+        const current = preview.getAttribute('src');
+        input.addEventListener('change', () => {
+            input.removeAttribute('aria-invalid');
+            errorText(input.form.querySelector('[data-dc-field-error="photo"]'), '');
+            const file = input.files[0];
+            if (!file) {
+                preview.src = current;
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            preview.src = url;
+            preview.decode().catch(() => {
+                if (preview.getAttribute('src') === url) preview.src = current;
+            }).finally(() => URL.revokeObjectURL(url));
+        });
+    });
+}
 async function refresh(id, message) {
     const url = new URL(location.href);
     url.searchParams.set('selected', id);
@@ -24,6 +44,7 @@ async function refresh(id, message) {
 }
 function bind() {
     const page = document.querySelector('[data-dealer-page]');
+    bindPhotoPreviews(page);
     page.querySelectorAll('[data-dc-open]').forEach(button => button.addEventListener('click', () => {
         hideToast('dc-toast');
         openModal(button.dataset.dcOpen);
@@ -49,6 +70,7 @@ function bind() {
                     const label = form.querySelector(`[data-dc-field-error="${CSS.escape(field)}"]`);
                     if (label) {errorText(label, messages.join(' '));form.elements.namedItem(field)?.setAttribute('aria-invalid', 'true');}
                 }
+                if (data.errors?.photo && Object.keys(data.errors).length === 1) return;
                 throw new Error(data.message ?? response.statusText);
             }
             committed = true;
@@ -92,3 +114,4 @@ function bind() {
     }));
 }
 if (document.querySelector('[data-dealer-page]')) bind();
+else bindPhotoPreviews(document);

@@ -24,7 +24,7 @@ class LandingPageController extends Controller
         return view('welcome', [
             'period' => $period,
             'stats' => [
-                'dealers' => Dealer::where('is_active', true)->count(),
+                'dealers' => Dealer::count(),
                 'points' => (int) DB::query()->fromSub($leaderboard->dealers(LeaderboardPeriod::AllTime), 'dealer_totals')->sum('score'),
             ],
             'topDealers' => $leaderboard->dealers($period, $at)->limit(3)->get(),

@@ -9,10 +9,12 @@
         request()->routeIs('admin.dealers.*') => 'dealers',
         request()->routeIs('admin.sales.*') => 'sales',
         request()->routeIs('admin.awards.*') => 'awards',
+        request()->routeIs('admin.program-settings.*') => 'program-settings',
         default => 'overview',
     };
     $sections = ['overview' => 'Tổng quan', 'group' => 'Tra SĐT vào group', 'submissions' => 'Duyệt khách hàng', 'registrations' => 'Duyệt tài khoản', 'dealers' => 'Đại lý', 'sales' => 'Sales', 'awards' => 'Vinh danh'];
     $sections['sampling'] = 'Kiểm tra ngẫu nhiên';
+    $sections['program-settings'] = 'Cấu hình chương trình';
     // Queue counts, not demo-filtered metrics or inferred workflow stages.
     $queueCounts = [
         'submissions' => \App\Models\CustomerSubmission::where('status', 'pending')->count(),

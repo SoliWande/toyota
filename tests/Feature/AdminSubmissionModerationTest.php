@@ -33,7 +33,7 @@ class AdminSubmissionModerationTest extends TestCase
             'sales_id' => $sales->id, 'customer_name' => 'Search customer', 'submitted_at' => '2026-10-02 12:00:00',
         ]);
         CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'customer_name' => 'Search approved', 'submitted_at' => '2026-10-02 12:00:00']);
-        CustomerSubmission::factory()->create(['sales_id' => $sales->id, 'customer_name' => 'Search old', 'submitted_at' => '2026-10-01 23:59:59']);
+        CustomerSubmission::factory()->create(['sales_id' => $sales->id, 'customer_name' => 'Search old', 'submitted_at' => '2026-10-01 16:59:59']);
         CustomerSubmission::factory()->create(['sales_id' => User::factory()->active()->create(['dealer_id' => $sales->dealer_id]), 'customer_name' => 'Search other sales', 'submitted_at' => '2026-10-02 12:00:00']);
         CustomerSubmission::factory()->create(['customer_name' => 'Search other dealer', 'submitted_at' => '2026-10-02 12:00:00']);
         $filters = ['q' => 'Search', 'dealer_id' => $sales->dealer_id, 'sales_id' => $sales->id, 'status' => 'pending', 'submitted_from' => '2026-10-02', 'submitted_to' => '2026-10-02'];
@@ -48,13 +48,18 @@ class AdminSubmissionModerationTest extends TestCase
 
     public function test_date_filter_includes_both_whole_days_and_uses_submitted_not_reviewed_time(): void
     {
-        $first = CustomerSubmission::factory()->create(['submitted_at' => '2026-10-01 00:00:00']);
-        $last = CustomerSubmission::factory()->approved()->create(['submitted_at' => '2026-10-02 23:59:59', 'reviewed_at' => '2026-10-05 12:00:00']);
-        CustomerSubmission::factory()->create(['submitted_at' => '2026-09-30 23:59:59']);
-        CustomerSubmission::factory()->create(['submitted_at' => '2026-10-03 00:00:00']);
-        $this->actingAs(User::factory()->admin()->create())->get(route('admin.submissions.index', [
-            'status' => '', 'submitted_from' => '2026-10-01', 'submitted_to' => '2026-10-02',
-        ]))->assertOk()->assertViewHas('submissions', fn ($items) => $items->modelKeys() === [$first->id, $last->id]);
+        // The two Vietnam calendar days start at 17:00 UTC on the preceding day.
+        $first = CustomerSubmission::factory()->create(['submitted_at' => '2026-09-30 17:00:00']);
+        $last = CustomerSubmission::factory()->approved()->create(['submitted_at' => '2026-10-02 16:59:59', 'reviewed_at' => '2026-10-05 12:00:00']);
+        CustomerSubmission::factory()->create(['submitted_at' => '2026-09-30 16:59:59']);
+        CustomerSubmission::factory()->create(['submitted_at' => '2026-10-02 17:00:00']);
+        $filters = ['status' => '', 'submitted_from' => '2026-10-01', 'submitted_to' => '2026-10-02'];
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.submissions.index', $filters))
+            ->assertOk()->assertViewHas('submissions', fn ($items) => $items->modelKeys() === [$first->id, $last->id]);
+        $csv = $this->get(route('admin.submissions.export', $filters))->assertOk()->streamedContent();
+        $this->assertSame(3, substr_count($csv, "\r\n"));
+        $this->assertStringContainsString('01/10/2026 00:00', $csv);
+        $this->assertStringContainsString('02/10/2026 23:59', $csv);
         $this->get(route('admin.submissions.index', ['status' => '', 'submitted_to' => '2026-10-02']))
             ->assertViewHas('submissions', fn ($items) => $items->total() === 3);
     }
@@ -101,14 +106,18 @@ class AdminSubmissionModerationTest extends TestCase
 
     public function test_detail_and_quick_review_show_required_data_safe_links_and_confirmation(): void
     {
-        $target = CustomerSubmission::factory()->create(['phone' => '0901234567', 'notes' => 'Invited to group']);
+        $target = CustomerSubmission::factory()->create(['phone' => '0901234567', 'notes' => 'Invited to group', 'submitted_at' => '2026-10-01 17:05:00']);
         $this->actingAs(User::factory()->admin()->create())->get(route('admin.submissions.show', $target))->assertOk()
             ->assertSee($target->customer_name)->assertSee($target->phone)->assertSee($target->facebook_url)
             ->assertSee($target->sales->name)->assertSee($target->sales->dealer->name)
-            ->assertSee($target->submitted_at->format('d/m/Y H:i'))->assertSee($target->notes)
+            ->assertSee('02/10/2026 00:05')->assertSee($target->notes)
             ->assertSee('Mở Facebook')->assertSee('rel="noopener noreferrer"', false)
             ->assertDontSee('confirm(', false)->assertSee('data-inline-confirmation', false)->assertSee('Xác nhận duyệt')
             ->assertSee(route('admin.submissions.reject', $target));
+        $csv = $this->get(route('admin.submissions.export'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('02/10/2026 00:05', $csv);
+        $this->assertStringNotContainsString($target->phone, $csv);
+        $this->assertStringNotContainsString($target->notes, $csv);
         $this->get(route('admin.submissions.index'))->assertOk()->assertSee('ĐỐI CHIẾU GROUP FACEBOOK')
             ->assertSee($target->phone)->assertDontSee($target->notes)->assertSee('return_to_queue');
     }

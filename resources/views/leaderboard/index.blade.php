@@ -37,7 +37,7 @@
                                 @if ((int) $row->rank > 3)
                                     <li value="{{ $row->rank }}"><a class="wc-lb-row" href="{{ route('dealers.competition', $row->id) }}">
                                         <span class="wc-lb-rank"><span class="wc-lb-sr">Hạng </span>{{ $row->rank }}</span>
-                                        <span class="wc-lb-name">{{ $row->name }}</span>
+                                        <span class="wc-lb-name">{{ $row->name }}@if (filled($row->province ?? null)) <small class="block">{{ $row->province }}</small>@endif</span>
                                         <span class="wc-lb-code">{{ $row->code }}</span>
                                         <span class="wc-lb-score">{{ number_format($row->score, 0, ',', '.') }}<span class="wc-lb-sr"> điểm</span></span>
                                     </a></li>

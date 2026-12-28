@@ -1,4 +1,4 @@
-@props(['dealer' => null, 'title' => 'Cộng đồng Toyota', 'landing' => false, 'preview' => false, 'success' => false, 'lookup' => false, 'rules' => false, 'd02' => false, 'description' => 'Kết nối cộng đồng chủ xe Toyota. Đăng ký cùng đại lý và chờ ban quản trị xác minh.'])
+@props(['dealer' => null, 'title' => 'Cộng đồng Toyota', 'landing' => false, 'preview' => false, 'success' => false, 'lookup' => false, 'rules' => false, 'd02' => false, 'description' => 'Kết nối cộng đồng chủ xe Toyota. Đăng ký cùng đại lý và chờ ban quản trị xác minh.', 'sharingMetadata' => null])
 @php($preview = $preview && app()->environment(['local', 'testing']))
 <!DOCTYPE html>
 <html lang="vi">
@@ -7,7 +7,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{{ $description }}">
     @if ($preview || $rules)<meta name="robots" content="noindex, nofollow">@endif
-    @if ($rules)<link rel="canonical" href="{{ url()->current() }}">@elseif (! $preview && $dealer?->exists)<link rel="canonical" href="{{ app(\App\Services\DealerProfile::class)->url($dealer) }}">@endif
+    @if ($rules)
+        <link rel="canonical" href="{{ url()->current() }}">
+    @elseif (! $preview && $sharingMetadata)
+        <x-dealer-sharing-meta :metadata="$sharingMetadata" />
+    @elseif (! $preview && $dealer?->exists)
+        <link rel="canonical" href="{{ app(\App\Services\DealerProfile::class)->url($dealer) }}">
+    @endif
     <title>{{ $title }} · Toyota Community</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,7 +57,7 @@
             <p>{{ $rules || $lookup || $d02 ? 'Chương trình của Toyota Việt Nam · Vận hành bởi Ô tô Sài Gòn' : 'Cộng đồng Toyota Veloz & Hilux' }}</p>
             <x-dealer-registration.rules-link label="Thể lệ" :new-tab="!$rules" />
             <a class="privacy-link" href="{{ route('campaign.privacy') }}">Bảo mật thông tin</a>
-            @if ($rules)<span>Hotline 1900 xxxx</span>@elseif (config('dealer-registration.hotline'))<a href="tel:{{ preg_replace('/[^+0-9]/', '', config('dealer-registration.hotline')) }}">Hotline {{ config('dealer-registration.hotline') }}</a>@endif
+            <x-competition.hotline />
         </div>
     </footer>
 </body>

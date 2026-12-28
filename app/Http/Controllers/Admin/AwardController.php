@@ -80,9 +80,12 @@ class AwardController extends Controller
     public function store(AwardDraftRequest $request, CreateAwardDraft $create): RedirectResponse
     {
         $data = $request->validated();
-        $award = $create->execute($request->user(), AwardPeriod::from($data['period_type']), CompetitionTime::day($data['period_date']), $data['title'] ?? null);
+        $award = $create->execute($request->user(), CompetitionTime::day($data['period_date']));
 
-        return redirect()->route('admin.awards.show', $award);
+        return redirect()->route('admin.awards.index', ['selected' => $award->id])
+            ->with('award_notice', $award->wasRecentlyCreated
+                ? 'Tạo kỳ vinh danh thành công.'
+                : 'Kỳ vinh danh đã tồn tại. Đã mở kỳ hiện có.');
     }
 
     public function show(Award $award, AwardResults $results): View

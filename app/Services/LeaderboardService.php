@@ -38,7 +38,7 @@ class LeaderboardService
             return $this->dealersForRange(...$this->bounds($period, $at));
         }
 
-        return $this->ranked($this->dealerScores(...$this->bounds($period, $at)), ['id', 'name', 'code', 'score']);
+        return $this->ranked($this->dealerScores(...$this->bounds($period, $at)), ['id', 'name', 'code', 'province', 'score']);
     }
 
     public function salesRank(int $salesId, LeaderboardPeriod $period = LeaderboardPeriod::AllTime, ?CarbonImmutable $at = null): ?int
@@ -60,14 +60,14 @@ class LeaderboardService
             return $this->monthlyDealers($start, $end);
         }
 
-        return $this->ranked($this->dealerScores($start, $end), ['id', 'name', 'code', 'score']);
+        return $this->ranked($this->dealerScores($start, $end), ['id', 'name', 'code', 'province', 'score']);
     }
 
     /** Also used to replay the previous calendar with its original ledger scope. */
     public function monthlyDealers(CarbonImmutable $start, CarbonImmutable $end): Builder
     {
         return $this->ranked(app(MonthlyDealerScores::class)->scores($this->dealerScores($start, $end), CompetitionTime::local($start)),
-            ['id', 'name', 'code', 'score', 'raw_score', 'penalty_points', 'net_score', 'display_score']);
+            ['id', 'name', 'code', 'province', 'score', 'raw_score', 'penalty_points', 'net_score', 'display_score']);
     }
 
     private function ranked(Builder $scores, array $columns): Builder
@@ -90,9 +90,9 @@ class LeaderboardService
     {
         return $this->approvedSubmissions($start, $end)
             ->join('dealers', 'dealers.id', '=', 'submissions.dealer_id')
-            ->select(['dealers.id', 'dealers.name', 'dealers.code'])
+            ->select(['dealers.id', 'dealers.name', 'dealers.code', 'dealers.province'])
             ->selectRaw('COUNT(*) AS score, MAX(submissions.submitted_at) AS achieved_at')
-            ->groupBy('dealers.id', 'dealers.name', 'dealers.code');
+            ->groupBy('dealers.id', 'dealers.name', 'dealers.code', 'dealers.province');
     }
 
     public function approvedSubmissions(?CarbonImmutable $start, ?CarbonImmutable $end): Builder

@@ -60,22 +60,23 @@ class CampaignRulesTest extends TestCase
         return new DOMXPath($dom);
     }
 
-    public function test_public_page_is_database_free_semantic_html_with_native_anchors_and_stable_route(): void
+    public function test_public_page_reads_only_program_settings_and_has_native_anchors_and_stable_route(): void
     {
-        $queries = 0;
-        DB::listen(function () use (&$queries) {
-            $queries++;
+        $queries = [];
+        DB::listen(function ($event) use (&$queries) {
+            $queries[] = $event->sql;
         });
         $response = $this->get(route('campaign.rules'))->assertOk()->assertSee('Thể lệ đầy đủ')
             ->assertDontSee('Bản tham khảo thiết kế — chưa được phê duyệt')->assertDontSee('(nội dung mẫu)')
             ->assertDontSee('dr-rules-notice')->assertDontSee('chưa khả dụng')->assertDontSee('Thể lệ chính thức đang được cập nhật')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertGuest();
-        $this->assertSame(0, $queries, 'Rules GET must not query/write application data.');
+        $this->assertCount(1, $queries);
+        $this->assertMatchesRegularExpression('/^select .*from .program_settings./i', $queries[0]);
         $this->assertSame('/chuong-trinh/the-le', route('campaign.rules', absolute: false));
         $xpath = $this->xpath($response->getContent());
         $this->assertSame(1, $xpath->query('//h1')->length);
-        $this->assertSame(8, $xpath->query('//article/section')->length);
+        $this->assertSame(6, $xpath->query('//article/section')->length);
         // One content CTA is shared across desktop/sidebar and mobile/end-of-article.
         $this->assertSame(1, $xpath->query('//main//a[normalize-space(text())="Đăng ký tham gia"]')->length);
         $this->assertSame(1, $xpath->query('//main//aside[contains(@class,"dr-rules-toc")]//a[contains(@class,"dr-rules-join")]')->length);
@@ -97,12 +98,12 @@ class CampaignRulesTest extends TestCase
     {
         $this->app->detectEnvironment(fn () => 'production');
         $response = $this->get(route('campaign.rules').'?sample=1&preview=1')->assertOk()
-            ->assertSee('01/11/2026')->assertSee('31/01/2027')->assertSee('rules-thoi-gian')
+            ->assertDontSee('01/11/2026')->assertDontSee('31/01/2027')->assertDontSee('rules-thoi-gian')
             ->assertDontSee('Bản tham khảo thiết kế')->assertDontSee('(nội dung mẫu)')
             ->assertDontSee('Thể lệ chính thức đang được cập nhật')->assertDontSee('Xem các đại lý Toyota')
             ->assertDontSee('chưa được phê duyệt')->assertDontSee('sample=1');
         $xpath = $this->xpath($response->getContent());
-        $this->assertSame(8, $xpath->query('//article/section')->length);
+        $this->assertSame(6, $xpath->query('//article/section')->length);
         $this->assertSame(1, $xpath->query('//main//a[normalize-space(text())="Đăng ký tham gia"]')->length);
         $document = require resource_path('content/campaign-rules.php');
         foreach ($document['sections'] as $section) {

@@ -15,7 +15,7 @@
                     <input type="search" data-dealer-search aria-label="Tìm đại lý trong danh sách" placeholder="Tìm trong {{ $dealers->count() }} đại lý" autocomplete="off" hidden>
                     <select id="dealer_id" name="dealer_id" required aria-invalid="{{ $errors->has('dealer_id') ? 'true' : 'false' }}" @error('dealer_id') aria-describedby="dealer_id-error" @enderror>
                         <option value="">Chọn đại lý của bạn</option>
-                        @foreach ($dealers as $dealer)<option value="{{ $dealer->id }}" data-has-manager="{{ $dealer->manager_exists ? '1' : '0' }}" @selected($selectedDealer === (string) $dealer->id)>{{ $dealer->name }}</option>@endforeach
+                        @foreach ($dealers as $dealer)<option value="{{ $dealer->id }}" data-has-manager="{{ $dealer->manager_exists ? '1' : '0' }}" @selected($selectedDealer === (string) $dealer->id)>{{ $dealer->name }}@if (filled($dealer->province)) · {{ $dealer->province }}@endif</option>@endforeach
                     </select>
                     <small data-dealer-hint>Nhân viên do quản lý đại lý duyệt. Quản lý do Admin duyệt.</small>
                     @error('dealer_id')<p id="dealer_id-error" class="wc-auth-field-error" role="alert">{{ $message }}</p>@enderror

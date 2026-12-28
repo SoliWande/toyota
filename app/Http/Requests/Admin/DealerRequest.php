@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Dealer;
+use App\Services\SalesAvatars;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,7 +38,7 @@ class DealerRequest extends FormRequest
             'facebook_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'zalo_url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
             'is_active' => ['required', 'boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
+            'photo' => [...SalesAvatars::rules('Ảnh đại lý'), 'extensions:jpg,jpeg,png,webp'],
             'photo_path' => ['missing'],
             'slug' => ['missing'],
         ];
@@ -57,6 +58,11 @@ class DealerRequest extends FormRequest
             'code.unique' => 'Mã đại lý này đã tồn tại.',
             'url' => ':attribute phải là đường dẫn HTTP hoặc HTTPS hợp lệ.',
             'is_active.boolean' => 'Trạng thái đại lý không hợp lệ.',
+            'photo.image' => 'Ảnh đại lý phải là ảnh JPG, PNG hoặc WebP hợp lệ.',
+            'photo.mimetypes' => 'Ảnh đại lý phải là ảnh JPG, PNG hoặc WebP hợp lệ.',
+            'photo.mimes' => 'Ảnh đại lý phải là ảnh JPG, PNG hoặc WebP hợp lệ.',
+            'photo.extensions' => 'Tên tệp ảnh phải có đuôi .jpg, .jpeg, .png hoặc .webp.',
+            'photo.max' => 'Ảnh đại lý không được vượt quá 5 MB.',
         ];
     }
 }

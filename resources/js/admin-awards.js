@@ -1,3 +1,21 @@
+import {openModal, showToast, hideToast} from './admin.js';
+
+const draft = document.getElementById('ac-draft-form');
+document.getElementById('ac-create')?.addEventListener('click', () => openModal('ac-draft'));
+if (draft?.querySelector('[role="alert"]')) openModal('ac-draft');
+if (draft) {
+    const submit = document.querySelector('button[form="ac-draft-form"]');
+    draft.addEventListener('submit', event => {
+        if (submit.disabled) event.preventDefault();
+        submit.disabled = true;
+    });
+    window.addEventListener('pageshow', () => { submit.disabled = false; });
+}
+if (document.getElementById('ac-draft-toast')) {
+    showToast('ac-draft-toast');
+    setTimeout(() => hideToast('ac-draft-toast'), 4000);
+}
+
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 const post = async (url, payload) => {
     const response = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {

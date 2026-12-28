@@ -9,6 +9,7 @@
         ['sales', 'Sales', 'sales', 'admin.sales.index'],
         ['awards', 'Vinh danh', 'trophy', 'admin.awards.index'],
         ['sampling', 'Kiểm tra ngẫu nhiên', 'phone', 'admin.call-audits.workspace'],
+        ['program-settings', 'Cấu hình chương trình', 'overview', 'admin.program-settings.edit'],
     ];
     $initials = collect(preg_split('/\s+/u', trim($user->name)))->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->join('');
 @endphp

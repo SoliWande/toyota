@@ -22,7 +22,7 @@
         <div class="wc-d-list-head" aria-hidden="true"><span>ĐẠI LÝ</span><span>TỈNH / THÀNH</span><span>THÀNH VIÊN</span><span>#Hạng</span><span></span></div>
         @forelse ($dealers as $dealer)
         <a class="wc-d-row" href="{{ route('dealers.competition', $dealer->id) }}">
-            <span class="wc-d-name"><span class="wc-d-store"><x-competition.dealer-icon name="store-18" :size="18" /></span><strong>{{ $dealer->name }}</strong></span>
+            <span class="wc-d-name"><img class="wc-d-store" src="{{ $dealer->photo_url ?? asset(\App\Services\DealerSharingMetadata::DEFAULT_IMAGE) }}" width="40" height="40" alt="" loading="lazy"><strong>{{ $dealer->name }}</strong></span>
             <span class="wc-d-meta"><span class="wc-d-province-copy"><span class="wc-d-desktop"><x-competition.dealer-icon name="pin-16" :size="16" /></span><span class="wc-d-mobile"><x-competition.dealer-icon name="pin-13" :size="13" /></span>{{ $dealer->province ?: 'Chưa cập nhật tỉnh/thành' }}</span>
             <span class="wc-d-score" aria-label="{{ number_format($dealer->members_count) }} thành viên (hồ sơ đã duyệt)"><span class="wc-d-mobile"><x-competition.dealer-icon name="users-13" :size="13" /></span><strong>{{ number_format($dealer->members_count, 0, ',', '.') }}</strong><span>thành viên</span></span></span>
             <span class="wc-d-rank" aria-label="#Hạng: {{ $dealer->rank ?: 'chưa xếp hạng' }}, toàn kỳ"><span @class(['wc-d-badge', 'wc-d-first' => (int) $dealer->rank === 1])><span class="wc-d-rank-label">#Hạng </span><span class="wc-d-rank-hash">{{ $dealer->rank ? '#' : '' }}</span>{{ $dealer->rank ?: '—' }}</span></span>

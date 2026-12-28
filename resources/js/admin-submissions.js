@@ -6,6 +6,18 @@ function bindPage() {
     const root = document.querySelector('[data-cq-page]');
     if (!root) return;
     root.querySelectorAll('[data-cq-filters]').forEach(form => {
+        const download = root.querySelector('.cq-export');
+        const search = form.elements.namedItem('q');
+        if (download && search) {
+            const applied = download.href;
+            search.addEventListener('input', () => {
+                const url = new URL(applied);
+                const term = search.value.trim();
+                if (term) url.searchParams.set('q', term);
+                else url.searchParams.delete('q');
+                download.href = url.href;
+            });
+        }
         form.querySelectorAll('select, input[type=date]').forEach(input => input.addEventListener('change', () => form.requestSubmit()));
         form.querySelectorAll('input[type=date]').forEach(input => input.addEventListener('click', () => {
             try {input.showPicker?.();} catch { /* Native date input remains available. */ }

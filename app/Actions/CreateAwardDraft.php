@@ -14,13 +14,13 @@ class CreateAwardDraft
 {
     public function __construct(private LeaderboardService $leaderboard) {}
 
-    public function execute(User $admin, AwardPeriod $period, CarbonImmutable $date, ?string $title = null): Award
+    public function execute(User $admin, CarbonImmutable $date): Award
     {
         Gate::forUser($admin)->authorize('create', Award::class);
+        $period = AwardPeriod::Monthly;
         [$start, $end] = $this->leaderboard->bounds($period->leaderboardPeriod(), $date);
 
         $first = CompetitionTime::local($start);
-        $last = CompetitionTime::local($end)->subDay();
         // Never create a second publication for a period already defined at UTC midnight.
         $existing = Award::where('period_type', $period)
             ->where('period_start', '>=', $start)->where('period_start', '<', $end)->first();
@@ -32,6 +32,6 @@ class CreateAwardDraft
             'period_type' => $period,
             'period_start' => $start,
             'period_end' => $end,
-        ], ['title' => $title ?? 'Vinh danh '.mb_strtolower($period->label()).' '.$first->format('d/m/Y').' – '.$last->format('d/m/Y')]);
+        ], ['title' => 'Tháng '.$first->format('m/Y')]);
     }
 }

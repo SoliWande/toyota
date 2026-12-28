@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\DealerAccountController;
 use App\Http\Controllers\Admin\DealerController;
 use App\Http\Controllers\Admin\DealerPenaltyController;
 use App\Http\Controllers\Admin\GroupLookupController;
+use App\Http\Controllers\Admin\ProgramSettingsController;
 use App\Http\Controllers\Admin\SalesController;
 use App\Http\Controllers\Admin\SubmissionReviewController;
 use App\Http\Controllers\Admin\SubmissionVerificationController;
@@ -70,6 +71,7 @@ Route::get('/dealers/{dealer}/profile', [PublicDealerController::class, 'competi
 Route::get('/dealers/{dealer}', [PublicDealerController::class, 'legacy'])->whereNumber('dealer')->name('dealers.show');
 Route::get('/dealers/{dealer}/qr', [DealerProfileMediaController::class, 'qr'])->whereNumber('dealer')->name('dealers.qr');
 Route::get('/dealers/{dealer}/photo', [DealerProfileMediaController::class, 'photo'])->whereNumber('dealer')->name('dealers.photo');
+Route::get('/dealers/{dealer}/share-image', [DealerProfileMediaController::class, 'shareImage'])->whereNumber('dealer')->name('dealers.share-image');
 Route::get('/awards', [AwardHistoryController::class, 'index'])->name('awards.index');
 Route::get('/awards/{award}', [AwardHistoryController::class, 'show'])->whereNumber('award')->name('awards.show');
 
@@ -129,6 +131,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/awards', [DealerAwardController::class, 'index'])->name('awards.index');
     });
     Route::prefix('admin')->name('admin.')->middleware(['role:admin', 'account.active', 'throttle:admin-writes'])->group(function () {
+        Route::get('/program-settings', [ProgramSettingsController::class, 'edit'])->name('program-settings.edit');
+        Route::put('/program-settings', [ProgramSettingsController::class, 'update'])->name('program-settings.update');
         Route::get('/call-audits/workspace', [CallAuditWorkspaceController::class, 'index'])->name('call-audits.workspace');
         Route::post('/call-audits/{batch}/items/{item}/workspace', [CallAuditWorkspaceController::class, 'details'])->whereNumber(['batch', 'item'])->name('call-audits.workspace-details');
         Route::get('/call-audits', [CallAuditController::class, 'index'])->name('call-audits.index');
@@ -165,6 +169,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::post('/awards/{award}/supplemental', [DealerPenaltyController::class, 'supplemental'])->whereNumber('award')->name('awards.supplemental');
         Route::post('/awards/{award}/publish', [DealerPenaltyController::class, 'publish'])->whereNumber('award')->name('awards.publish');
         Route::get('/submissions', [SubmissionReviewController::class, 'index'])->name('submissions.index');
+        Route::get('/submissions/export', [SubmissionReviewController::class, 'export'])->name('submissions.export');
         Route::get('/submissions/address/wards/{province}', [SubmissionReviewController::class, 'wards'])->where('province', '[0-9]{2}')->name('submissions.address.wards');
         Route::patch('/submissions/{submission}', [SubmissionReviewController::class, 'update'])->whereNumber('submission')->name('submissions.update');
         Route::get('/submissions/{submission}', [SubmissionReviewController::class, 'show'])->whereNumber('submission')->name('submissions.show');

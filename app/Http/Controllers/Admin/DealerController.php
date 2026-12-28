@@ -25,6 +25,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
+use UnexpectedValueException;
 
 class DealerController extends Controller
 {
@@ -171,7 +172,11 @@ class DealerController extends Controller
     private function save(Dealer $dealer, DealerRequest $request): void
     {
         $data = $request->safe()->except('photo');
-        $photo = $request->hasFile('photo') ? app(SalesAvatars::class)->store($request->file('photo')->getRealPath(), 'dealer_photos', 1200) : null;
+        try {
+            $photo = $request->hasFile('photo') ? app(SalesAvatars::class)->store($request->file('photo')->getPathname(), 'dealer_photos', 1200) : null;
+        } catch (UnexpectedValueException) {
+            throw ValidationException::withMessages(['photo' => 'Không đọc được ảnh đại lý. Vui lòng chọn lại ảnh.']);
+        }
         try {
             DB::transaction(function () use ($dealer, $data, $photo) {
                 if ($dealer->exists) {
@@ -184,12 +189,16 @@ class DealerController extends Controller
                 }
                 $dealer->save();
                 if ($photo !== null && $previous) {
-                    DB::afterCommit(fn () => rescue(fn () => Storage::disk('dealer_photos')->delete($previous)));
+                    DB::afterCommit(fn () => rescue(function () use ($previous) {
+                        if (strpbrk($previous, "/\\\0") === false && ! Dealer::where('photo_path', $previous)->exists()) {
+                            Storage::disk('dealer_photos')->delete($previous);
+                        }
+                    }));
                 }
             });
         } catch (Throwable $exception) {
             if ($photo !== null) {
-                Storage::disk('dealer_photos')->delete($photo);
+                rescue(fn () => Storage::disk('dealer_photos')->delete($photo));
             }
             if (! $exception instanceof QueryException) {
                 throw $exception;

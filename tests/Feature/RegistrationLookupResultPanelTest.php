@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Dealer;
+use App\Models\ProgramSetting;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class RegistrationLookupResultPanelTest extends TestCase
     private function renderPanel(string $kind, array $extra = [], ?string $phone = '0900000000', bool $withValues = true): array
     {
         $this->withoutVite();
+        request()->attributes->set(ProgramSetting::class, new ProgramSetting);
         $dealer = new Dealer;
         $dealer->forceFill(['id' => 1, 'slug' => 'synthetic-panel', 'name' => 'Synthetic Dealer', 'phone' => $phone, 'is_active' => true]);
         $dealer->exists = true; // Simulate the persisted Dealer used by the actual lookup controller.

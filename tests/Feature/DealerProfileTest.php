@@ -7,6 +7,7 @@ use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\DealerProfile;
+use App\Services\DealerSharingMetadata;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -140,15 +141,26 @@ class DealerProfileTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect();
         $dealer = Dealer::where('code', $data['code'])->sole();
         $path = $dealer->photo_path;
+        $oldImage = app(DealerSharingMetadata::class)->imageFor($dealer)['url'];
         Storage::disk('dealer_photos')->assertExists($path);
         $this->assertSame([1200, 600], array_slice(getimagesizefromstring(Storage::disk('dealer_photos')->get($path)), 0, 2));
+        $this->get(route('admin.dealers.index', ['selected' => $dealer->id]))->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)->assertSee('id="dc-edit-photo"', false)
+            ->assertSee('id="dc-create-photo"', false)->assertSee('src="'.$oldImage.'"', false);
+        $this->get(route('admin.dealers.edit', $dealer))->assertOk()->assertSee('src="'.$oldImage.'"', false);
         $this->put(route('admin.dealers.update', $dealer), $data)->assertSessionHasNoErrors();
         $this->assertSame($path, $dealer->fresh()->photo_path);
-        $this->put(route('admin.dealers.update', $dealer), [...$data, 'photo' => UploadedFile::fake()->image('new.jpg')])->assertSessionHasNoErrors();
-        $this->assertNotSame($path, $dealer->fresh()->photo_path);
+        $this->post(route('admin.dealers.update', $dealer), [...$data, '_method' => 'PUT', 'photo' => UploadedFile::fake()->image('new.jpg', 960, 540)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('id', $dealer->id);
+        $updated = $dealer->fresh();
+        $this->assertNotSame($path, $updated->photo_path);
+        $this->assertSame($dealer->only(['id', 'code', 'slug', 'is_active']), $updated->only(['id', 'code', 'slug', 'is_active']));
         Storage::disk('dealer_photos')->assertMissing($path);
-        $this->get(app(DealerProfile::class)->url($dealer))->assertOk()->assertSee(route('dealers.photo', $dealer))->assertDontSee($dealer->fresh()->photo_path);
+        $newImage = app(DealerSharingMetadata::class)->imageFor($updated)['url'];
+        $this->assertNotSame($oldImage, $newImage);
+        $this->get(app(DealerProfile::class)->url($dealer))->assertOk()->assertSee('src="'.$newImage.'"', false)->assertDontSee($updated->photo_path);
         $this->post(route('logout'));
+        $this->get($newImage)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->get(route('dealers.photo', $dealer))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->putJson(route('admin.dealers.update', $dealer), $data)->assertUnauthorized();
     }
@@ -159,17 +171,23 @@ class DealerProfileTest extends TestCase
         $dealer = Dealer::factory()->create();
         $data = ['name' => $dealer->name, 'code' => $dealer->code, 'is_active' => 1];
         $this->actingAs(User::factory()->admin()->create());
+        $png = UploadedFile::fake()->image('valid.png');
         foreach ([UploadedFile::fake()->createWithContent('bad.jpg', 'not an image'), UploadedFile::fake()->image('large.jpg')->size(5121),
+            UploadedFile::fake()->image('wide.png', 4097, 2),
+            new UploadedFile($png->getPathname(), 'wrong.txt', 'image/png', UPLOAD_ERR_OK, true),
+            UploadedFile::fake()->createWithContent('truncated.png', substr(file_get_contents($png->getPathname()), 0, 33)),
             UploadedFile::fake()->createWithContent('x.svg', '<svg xmlns="http://www.w3.org/2000/svg" />')] as $photo) {
             $this->put(route('admin.dealers.update', $dealer), [...$data, 'photo' => $photo])->assertSessionHasErrors('photo');
         }
         $this->put(route('admin.dealers.update', $dealer), [...$data, 'photo_path' => '../private'])->assertSessionHasErrors('photo_path');
         $this->actingAs(User::factory()->active()->create())->put(route('admin.dealers.update', $dealer), [...$data, 'photo' => UploadedFile::fake()->image('photo.jpg')])->assertForbidden();
+        $this->actingAs(User::factory()->dealer()->create(['dealer_id' => $dealer->id]))
+            ->post(route('admin.dealers.update', $dealer), [...$data, '_method' => 'PUT', 'photo' => UploadedFile::fake()->image('photo.jpg')], ['Accept' => 'application/json'])->assertForbidden();
         $this->assertSame([], Storage::disk('dealer_photos')->allFiles());
         $this->assertNull($dealer->fresh()->photo_path);
         $this->get(app(DealerProfile::class)->url($dealer))->assertOk()
             ->assertSee('class="dr-dealer-symbol"', false)
-            ->assertDontSee('class="dr-dealer-photo"', false)
+            ->assertSee('competition/hero-desktop.png')
             ->assertDontSee(route('dealers.photo', $dealer));
         $this->get(route('dealers.photo', $dealer))->assertNotFound();
     }

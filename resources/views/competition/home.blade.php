@@ -3,17 +3,11 @@
         $participationLinks = auth()->check()
             ? [auth()->user()->homeRoute() => 'Tham gia ngay']
             : ['dealers.index' => 'Tôi là chủ xe', 'register' => 'Tôi là nhân viên đại lý'];
-        $campaignDates = '[Chờ TMV]';
-        try {
-            if (config('dealer-registration.campaign_start') && config('dealer-registration.campaign_end')) {
-                $campaignDates = \Carbon\CarbonImmutable::parse(config('dealer-registration.campaign_start'))->format('d/m/Y').' – '.\Carbon\CarbonImmutable::parse(config('dealer-registration.campaign_end'))->format('d/m/Y');
-            }
-        } catch (\Throwable $exception) {
-            // Missing or invalid campaign configuration never becomes a made-up schedule.
-        }
+        $program = \App\Models\ProgramSetting::current();
+        $campaignDates = $program->displayPeriod();
     @endphp
     <section class="wc-hero" aria-labelledby="hero-heading">
-        <picture class="wc-hero-art"><source media="(max-width: 767px)" srcset="{{ asset('competition/hero-mobile.png') }}"><img src="{{ asset('competition/hero-desktop.png') }}" width="1440" height="680" alt="" fetchpriority="high"></picture>
+        <picture class="wc-hero-art"><source media="(max-width: 767px)" srcset="{{ asset('competition/hero-mobile.jpg') }}"><img src="{{ asset('competition/hero-desktop.jpg') }}" width="1440" height="680" alt="" fetchpriority="high"></picture>
         <div class="wc-container"><div class="wc-hero-copy">
             <p class="wc-hero-label">CỘNG ĐỒNG VELOZ &amp; HILUX</p>
             <h1 id="hero-heading">Mỗi kết nối.<br>Một hành trình mới.</h1>
@@ -29,10 +23,14 @@
     </section>
 
     <section class="wc-container wc-stats" aria-label="Chương trình qua những con số">
-        <a class="wc-stat" href="{{ route('dealers.index') }}"><span class="wc-stat-icon"><x-competition.icon name="dealer" /></span><strong>{{ number_format($stats['dealers'], 0, ',', '.') }}</strong><span>Đại lý đang hoạt động</span></a>
+        <a class="wc-stat" href="{{ route('dealers.index') }}"><span class="wc-stat-icon"><x-competition.icon name="dealer" /></span><strong>{{ number_format($stats['dealers'], 0, ',', '.') }}</strong><span>đại lý trong hệ thống</span></a>
         <div class="wc-stat"><span class="wc-stat-icon"><x-competition.icon name="members" /></span><strong>{{ number_format($stats['points'], 0, ',', '.') }}</strong><span>Thành viên đã xác minh</span></div>
-        <div class="wc-stat"><span class="wc-stat-icon"><x-competition.icon name="trophy" /></span><strong class="wc-stat-pending">[Chờ TMV]</strong><span>Giải thưởng mỗi tháng <span class="wc-award-note">[Cơ cấu giải – chờ TMV]</span></span></div>
-        <div class="wc-stat"><span class="wc-stat-icon"><x-competition.icon name="calendar" /></span><strong class="wc-stat-pending">{{ $campaignDates }}</strong><span>Thời gian chương trình</span></div>
+        @if ($program->prize_details !== null)
+            <div class="wc-stat"><span class="wc-stat-icon"><x-competition.icon name="trophy" /></span><strong class="wc-stat-setting">{{ $program->prize_details }}</strong><span>Giải thưởng</span></div>
+        @endif
+        @if ($campaignDates !== null)
+            <div class="wc-stat"><span class="wc-stat-icon"><x-competition.icon name="calendar" /></span><strong class="wc-stat-setting">{{ $campaignDates }}</strong><span>Thời gian chương trình</span></div>
+        @endif
     </section>
 
     <section id="hanh-trinh" class="wc-container wc-section" aria-labelledby="journey-heading">
@@ -49,7 +47,7 @@
             <x-competition.heading eyebrow="NHỮNG NGƯỜI DẪN NHỊP" id="ranking-heading">Top đại lý tháng này</x-competition.heading>
             <ol class="wc-ranking-list">
                 @forelse ($topDealers as $dealer)
-                    <li><span class="wc-rank">@if ((int) $dealer->rank === 1)<x-competition.icon name="winner" />@else{{ $dealer->rank }}@endif</span><div class="wc-ranking-name"><a href="{{ route('dealers.competition', $dealer->id) }}">{{ $dealer->name }}</a><p>{{ $dealer->code }}</p></div><p class="wc-points"><strong>{{ number_format($dealer->score, 0, ',', '.') }}</strong><span>điểm</span></p></li>
+                    <li><span class="wc-rank">@if ((int) $dealer->rank === 1)<x-competition.icon name="winner" />@else{{ $dealer->rank }}@endif</span><div class="wc-ranking-name"><a href="{{ route('dealers.competition', $dealer->id) }}">{{ $dealer->name }}</a><p>{{ $dealer->code }}@if (filled($dealer->province ?? null)) · {{ $dealer->province }}@endif</p></div><p class="wc-points"><strong>{{ number_format($dealer->score, 0, ',', '.') }}</strong><span>điểm</span></p></li>
                 @empty
                     <li class="wc-empty">Chưa có thành tích hợp lệ trong kỳ này.</li>
                 @endforelse
@@ -60,7 +58,7 @@
             <span class="wc-award-icon"><x-competition.icon name="award" :size="34" /></span>
             @if ($latestAward)
                 <h2 id="award-heading">Kỳ vinh danh gần nhất</h2><p>{{ $latestAward->period_type->label() }} · {{ \App\Services\CompetitionTime::local($latestAward->period_start)->format('d/m/Y') }} – {{ \App\Services\CompetitionTime::local($latestAward->period_end)->subDay()->format('d/m/Y') }}<br>Công bố {{ \App\Services\CompetitionTime::local($latestAward->published_at)->format('d/m/Y') }}</p>
-                <ul>@foreach ($latestAward->winners as $winner)<li><span>{{ $winner->rank }}. @if ($winner->dealer_id)<a href="{{ route('dealers.competition', $winner->dealer_id) }}">{{ $winner->dealer_name_snapshot }}</a>@else{{ $winner->dealer_name_snapshot }}@endif<br>{{ $winner->dealer_code_snapshot }}</span><strong>{{ number_format($winner->score, 0, ',', '.') }} điểm</strong></li>@endforeach</ul>
+                <ul>@foreach ($latestAward->winners as $winner)<li><span>{{ $winner->rank }}. <x-dealer-link :dealer-id="$winner->dealer_id" :name="$winner->current_dealer_name ?? $winner->dealer_name_snapshot" :public="true" /><br>{{ $winner->dealer_code_snapshot }}@if (filled($winner->dealer_province ?? null)) · {{ $winner->dealer_province }}@endif</span><strong>{{ number_format($winner->score, 0, ',', '.') }} điểm</strong></li>@endforeach</ul>
                 <a class="wc-button wc-button-secondary" href="{{ route('awards.show', $latestAward) }}">Xem kỳ vinh danh</a>
             @else
                 <h2 id="award-heading">Kết nối hôm nay.<br>Tạo nên dấu ấn ngày mai.</h2><p>Chưa có kỳ vinh danh được công bố.</p>
@@ -68,7 +66,7 @@
         </aside>
     </section>
 
-    <x-competition.rules :campaign-dates="$campaignDates" />
+    <x-competition.rules :program="$program" />
 
     <section class="wc-container wc-section wc-join" aria-labelledby="join-heading"><div class="wc-join-card"><h2 id="join-heading">Cộng đồng lớn hơn.<span class="wc-mobile-break"></span> Bắt đầu từ lời mời của bạn.</h2>
         <div class="wc-join-actions">

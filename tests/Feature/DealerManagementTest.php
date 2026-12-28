@@ -31,6 +31,30 @@ class DealerManagementTest extends TestCase
         return array_merge(['name' => 'Toyota Demo', 'code' => 'DEMO-001', 'province' => 'Hồ Chí Minh', 'phone' => '0901234567', 'address' => '123 Đường Demo', 'is_active' => '1', 'opening_hours' => '8:00 – 17:00', 'facebook_url' => 'facebook.com/toyota', 'zalo_url' => 'https://zalo.me/0901234567'], $overrides);
     }
 
+    public function test_editing_dealer_identity_updates_current_pages_without_changing_attribution(): void
+    {
+        $dealer = Dealer::factory()->create(['name' => 'Tên trước cập nhật', 'province' => 'Tỉnh trước cập nhật']);
+        $sales = User::factory()->active()->create(['dealer_id' => $dealer->id]);
+        $customer = CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id, 'submitted_at' => now()]);
+        $name = 'Toyota tên đã đối soát';
+        $province = 'Thừa Thiên - Huế';
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->put(route('admin.dealers.update', $dealer), $this->data([
+            'code' => $dealer->code, 'name' => $name, 'province' => $province,
+        ]))->assertSessionHasNoErrors();
+        $this->get(route('admin.dealers.index', ['selected' => $dealer->id]))->assertOk()->assertSee($name)->assertSee($province);
+        $this->post(route('logout'));
+
+        foreach ([route('dealers.index', ['province' => $province]), route('dealers.competition', $dealer),
+            route('dealers.profile', $dealer->slug), route('leaderboard', ['period' => 'month']),
+            route('leaderboard', ['period' => 'all']), route('register')] as $url) {
+            $this->get($url)->assertOk()->assertSee($name)->assertSee($province)->assertDontSee('Tên trước cập nhật');
+        }
+        $this->assertSame($dealer->only(['id', 'code', 'slug', 'is_active']), $dealer->fresh()->only(['id', 'code', 'slug', 'is_active']));
+        $this->assertSame($dealer->id, $customer->fresh()->dealer_id);
+        $this->assertSame($dealer->id, $sales->fresh()->dealer_id);
+    }
+
     public function test_admin_can_create_and_update_all_dealer_fields(): void
     {
         $admin = User::factory()->admin()->create();

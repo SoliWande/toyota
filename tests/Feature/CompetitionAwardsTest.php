@@ -43,27 +43,34 @@ class CompetitionAwardsTest extends TestCase
         return [DB::table('awards')->orderBy('id')->get()->toJson(), DB::table('award_winners')->orderBy('id')->get()->toJson()];
     }
 
-    public function test_public_ui_uses_stored_snapshots_and_matches_home_widget(): void
+    public function test_public_ui_uses_current_dealer_identity_and_keeps_published_snapshots(): void
     {
         $admin = User::factory()->admin()->create();
         $award = $this->publish('2026-10-01', $admin);
+        $weekly = $this->publish('2026-10-26', $admin, 'weekly');
         foreach ($award->winners()->whereNotNull('dealer_id')->get() as $winner) {
-            $winner->dealer->update(['name' => 'PRIVATE_LIVE_RENAMED_DEALER']);
+            $winner->dealer->update(['name' => 'Toyota đại lý hiện tại '.$winner->rank, 'province' => 'Thừa Thiên - Huế']);
         }
         $before = $this->snapshot();
         $index = $this->get(route('awards.index'))->assertOk()->assertSee('DẤU ẤN CỘNG ĐỒNG')
-            ->assertSee('Snapshot Đại lý 1')->assertSee('67 điểm')->assertSee('Tháng 10/2026')
-            ->assertDontSee('PRIVATE_INTERNAL_TITLE')->assertDontSee('PRIVATE_SALES_SNAPSHOT')->assertDontSee('PRIVATE_LIVE_RENAMED_DEALER');
+            ->assertSee('Toyota đại lý hiện tại 1')->assertSee('Thừa Thiên - Huế')->assertSee('67 điểm')->assertSee('Tháng 10/2026')
+            ->assertDontSee('PRIVATE_INTERNAL_TITLE')->assertDontSee('PRIVATE_SALES_SNAPSHOT')->assertDontSee('Snapshot Đại lý 1')
+            ->assertDontSee(route('awards.show', $weekly))->assertDontSee('>Tuần</a>', false)
+            ->assertDontSee('>Tất cả</a>', false)->assertSee('aria-current="true">Tháng</a>', false);
         $this->assertSame($award->id, $index->viewData('selectedAward')->id);
         $detail = $this->get(route('awards.show', $award))->assertOk()->assertSee('Kết quả đã lưu tại thời điểm công bố.')
-            ->assertDontSee('PRIVATE_');
+            ->assertSee('Toyota đại lý hiện tại 1')->assertDontSee('PRIVATE_');
         $public = $detail->viewData('award');
         $this->assertSame(['id', 'period_type', 'period_start', 'period_end', 'published_at'], array_keys($public->getAttributes()));
         $this->assertSame([1, 2, 3], $public->winners->pluck('rank')->all());
         $this->assertSame([67, 9, 8], $public->winners->pluck('score')->all());
-        $home = $this->get(route('home'))->assertOk()->assertSee(route('awards.show', $award));
+        $home = $this->get(route('home'))->assertOk()->assertSee(route('awards.show', $award))
+            ->assertSee('Toyota đại lý hiện tại 1')->assertSee('Thừa Thiên - Huế');
         $this->assertSame($public->id, $home->viewData('latestAward')->id);
         $this->assertSame($public->winners->pluck('dealer_name_snapshot')->all(), $home->viewData('latestAward')->winners->pluck('dealer_name_snapshot')->all());
+        $this->get(route('awards.show', ['award' => $weekly, 'period_type' => 'weekly']))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.awards.show', $weekly))->assertOk()
+            ->assertSee('Snapshot Đại lý 1')->assertDontSee('Xem trang công bố public');
         $this->assertSame($before, $this->snapshot());
     }
 
@@ -71,8 +78,12 @@ class CompetitionAwardsTest extends TestCase
     {
         $draft = Award::factory()->create(['title' => 'PRIVATE_DRAFT']);
         AwardWinner::factory()->dealer()->create(['award_id' => $draft->id, 'dealer_name_snapshot' => 'PRIVATE_DRAFT_WINNER']);
-        $salesOnly = AwardWinner::factory()->create(['award_id' => Award::factory()->weekly(), 'winner_name_snapshot' => 'PRIVATE_SALES_ONLY'])->award;
-        $salesOnly->forceFill(['published_at' => now(), 'published_by' => User::factory()->admin()->create()->id])->save();
+        $publisher = User::factory()->admin()->create();
+        $salesOnly = AwardWinner::factory()->create(['award_id' => Award::factory()->create([
+            'period_start' => '2026-09-01', 'period_end' => '2026-10-01',
+        ]), 'winner_name_snapshot' => 'PRIVATE_SALES_ONLY'])->award;
+        $salesOnly->forceFill(['published_at' => now(), 'published_by' => $publisher->id])->save();
+        $weekly = $this->publish('2026-10-26', $publisher, 'weekly');
         foreach ([null, User::factory()->admin()->create(), User::factory()->dealer()->create(), User::factory()->active()->create()] as $viewer) {
             if ($viewer) {
                 $this->actingAs($viewer);
@@ -81,6 +92,8 @@ class CompetitionAwardsTest extends TestCase
                 ->assertDontSee('PRIVATE_')->assertDontSee('data-award-rank=', false);
             $this->assertSame(0, $response->viewData('awards')->total());
             $this->assertNull($response->viewData('selectedAward'));
+            $this->get(route('awards.index', ['period_type' => 'weekly']))->assertOk()
+                ->assertSee('Chưa có kết quả vinh danh được công bố.')->assertDontSee(route('awards.show', $weekly));
             $this->get(route('awards.show', $draft))->assertNotFound();
             $this->get(route('awards.show', $salesOnly))->assertNotFound();
         }
@@ -106,24 +119,25 @@ class CompetitionAwardsTest extends TestCase
         for ($index = 0; $index < 14; $index++) {
             $awards[] = $this->publish(CarbonImmutable::parse('2026-10-01')->subMonths($index)->format('Y-m-d'), $admin);
             if ($index === 2) {
-                $measure(route('awards.index'), 3);
+                $measure(route('awards.index'), 4);
             }
         }
         $weekly = $this->publish('2026-10-26', $admin, 'weekly');
         $before = $this->snapshot();
-        $first = $measure(route('awards.index', ['period_type' => 'monthly', 'email' => 'PRIVATE_QUERY_EMAIL']), 3);
+        $first = $measure(route('awards.index', ['period_type' => 'monthly', 'email' => 'PRIVATE_QUERY_EMAIL']), 4);
         $this->assertSame(14, $first->viewData('awards')->total());
         $this->assertSame(array_map(fn ($award) => $award->id, array_slice($awards, 0, 12)), $first->viewData('awards')->pluck('id')->all());
         $next = $first->viewData('awards')->nextPageUrl();
-        $this->assertStringContainsString('period_type=monthly', $next);
-        $second = $measure($next, 3);
+        $this->assertStringNotContainsString('period_type', $next);
+        $second = $measure($next, 4);
         $this->assertSame([$awards[12]->id, $awards[13]->id], $second->viewData('awards')->pluck('id')->all());
-        $detail = $measure(route('awards.show', ['award' => $awards[12]->id, 'page' => 2, 'period_type' => 'monthly']), 5);
+        $detail = $measure(route('awards.show', ['award' => $awards[12]->id, 'page' => 2, 'period_type' => 'monthly']), 6);
         $this->assertSame($awards[12]->id, $detail->viewData('award')->id);
         $this->assertSame(2, $detail->viewData('awards')->currentPage());
-        $week = $measure(route('awards.index', ['period_type' => 'weekly']), 3);
-        $this->assertSame([$weekly->id], $week->viewData('awards')->pluck('id')->all());
-        $this->assertSame($weekly->id, $week->viewData('selectedAward')->id);
+        $week = $measure(route('awards.index', ['period_type' => 'weekly', 'page' => 2]), 4);
+        $this->assertSame([$awards[12]->id, $awards[13]->id], $week->viewData('awards')->pluck('id')->all());
+        $this->assertSame($awards[12]->id, $week->viewData('selectedAward')->id);
+        $week->assertDontSee(route('awards.show', $weekly));
         $this->assertSame($before, $this->snapshot());
     }
 

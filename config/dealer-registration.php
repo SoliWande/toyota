@@ -16,8 +16,5 @@ return [
     'hilux_group_url' => 'https://web.facebook.com/groups/376631239337942',
     'group_name' => env('TOYOTA_COMMUNITY_GROUP_NAME'),
     'member_count' => env('TOYOTA_COMMUNITY_MEMBER_COUNT'),
-    'campaign_start' => env('TOYOTA_COMMUNITY_CAMPAIGN_START'),
-    'campaign_end' => env('TOYOTA_COMMUNITY_CAMPAIGN_END'),
     'terms_url' => env('TOYOTA_COMMUNITY_TERMS_URL'),
-    'hotline' => env('TOYOTA_COMMUNITY_HOTLINE'),
 ];

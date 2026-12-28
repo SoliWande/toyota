@@ -98,9 +98,10 @@ class V1WorkflowTest extends TestCase
         }
         $this->assertSame(1, (int) $service->sales(LeaderboardPeriod::AllTime)->first()->score);
         $this->assertSame($dealer->id, $service->dealers(LeaderboardPeriod::AllTime)->first()->id);
-        foreach (['weekly', 'monthly'] as $type) {
-            $this->post(route('admin.awards.store'), ['period_type' => $type, 'period_date' => '2026-10-31'])->assertSessionHasNoErrors();
-            $award = Award::where('period_type', $type)->sole();
+        $this->post(route('admin.awards.store'), ['period_type' => 'monthly', 'period_date' => '2026-10-31'])->assertSessionHasNoErrors();
+        [$start, $end] = $service->bounds(LeaderboardPeriod::Week, $october);
+        $week = Award::factory()->weekly()->create(['period_start' => $start, 'period_end' => $end]);
+        foreach ([$week, Award::where('period_type', 'monthly')->sole()] as $award) {
             $this->get(route('admin.awards.show', $award))->assertSessionHasNoErrors()->assertOk()->assertViewHas('preview', fn ($preview) => $preview['sales']->first()['score'] === 1);
             $this->get(route('awards.show', $award))->assertNotFound();
         }

@@ -41,7 +41,7 @@
 .competition-site .wc-button-dark:hover { background:var(--wc-text); }
 .competition-site .wc-hero { height:680px; display:flex; align-items:center; position:relative; background:#0a0d12; color:white; }
 .competition-site .wc-hero-art { position:absolute; inset:0; overflow:hidden; }
-.competition-site .wc-hero-art>img { width:100%; height:100%; object-fit:cover; object-position:center; }
+.competition-site .wc-hero-art>img { width:100%; height:100%; object-fit:cover; object-position:right bottom; }
 .competition-site .wc-hero-copy { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:24px; width:600px; max-width:100%; }
 .competition-site .wc-hero-label { display:flex; align-items:center; gap:12px; font:600 14px/18px Montserrat,Inter,sans-serif; letter-spacing:3.36px; }
 .competition-site .wc-hero-label::before { content:''; width:28px; height:3px; flex:none; background:var(--wc-red); }
@@ -56,12 +56,16 @@
 .competition-site .wc-join-actions { display:flex; gap:12px; }
 .competition-site .wc-hero-note { font-size:14px; line-height:20px; color:#ffffff99; }
 .competition-site .wc-mobile-text,.competition-site .wc-mobile-break { display:none; }
-.competition-site .wc-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; padding-top:48px; }
+.competition-site .wc-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding-top:48px; }
+@media (min-width:768px) {
+    .competition-site .wc-stats:has(>:nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .competition-site .wc-stats:has(>:nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
 .competition-site .wc-stat { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:24px; min-height:196px; border-radius:24px; background:var(--wc-card); min-width:0; overflow-wrap:anywhere; }
 .competition-site a.wc-stat:hover { box-shadow:0 0 0 1px #e3e3e8; }
 .competition-site .wc-stat-icon { width:40px; height:40px; border-radius:50%; background:#fde6e8; display:grid; place-items:center; flex:none; }
 .competition-site .wc-stat>strong { font:700 40px/44px Montserrat,Inter,sans-serif; letter-spacing:-.6px; color:var(--wc-red); }
-.competition-site .wc-stat>strong.wc-stat-pending { font-size:22px; line-height:28px; letter-spacing:-.33px; color:var(--wc-text); }
+.competition-site .wc-stat>strong.wc-stat-setting { font-size:22px; line-height:28px; letter-spacing:-.33px; color:var(--wc-text); white-space:pre-line; }
 .competition-site .wc-stat>span:last-child { font-size:14px; line-height:20px; color:var(--wc-secondary); }
 .competition-site .wc-section { padding-top:80px; }
 .competition-site .wc-heading p { color:var(--wc-red); font-size:13px; line-height:18px; font-weight:600; letter-spacing:1.56px; margin-bottom:8px; }
@@ -107,6 +111,7 @@
 .competition-site .wc-accordion-toggle { display:grid; place-items:center; width:28px; height:28px; flex:none; border-radius:50%; background:var(--wc-muted); }
 .competition-site .wc-accordion details[open] .wc-accordion-toggle { transform:rotate(45deg); }
 .competition-site .wc-accordion-answer { padding:0 18px 18px; color:var(--wc-secondary); font-size:14px; line-height:22px; }
+.competition-site .wc-accordion-answer p { white-space:pre-line; overflow-wrap:anywhere; }
 .competition-site .wc-accordion-answer a { display:inline-block; margin-top:12px; color:var(--wc-red); text-decoration:underline; }
 .competition-site .wc-join { padding-bottom:100px; }
 .competition-site .wc-join-card { display:flex; align-items:center; gap:24px; padding:48px 56px; background:linear-gradient(164.291deg,#f2293a 0%,#b8000f 76.923%); border-radius:32px; color:white; }
@@ -157,6 +162,7 @@
 @media (max-width:767px) {
     .competition-site .wc-container { width:calc(100% - 32px); }
     .competition-site .wc-header-row { width:auto; margin-left:16px; margin-right:12px; }
+    .competition-site .wc-hero-art>img { object-position:center; }
     .competition-site .wc-hero { height:780px; align-items:flex-start; padding:28px 0; }
     .competition-site .wc-hero>.wc-container { width:calc(100% - 40px); }
     .competition-site .wc-hero-copy { gap:14px; width:100%; }
@@ -180,12 +186,12 @@
     .competition-site .wc-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding-top:24px; }
     .competition-site .wc-stat { min-height:162px; padding:18px 16px; border-radius:22px; gap:10px; }
     .competition-site .wc-stat:nth-child(n+3) { min-height:180px; }
+    .competition-site .wc-stat:last-child:nth-child(3) { grid-column:1/-1; }
     .competition-site .wc-stat-icon { width:36px; height:36px; }
     .competition-site .wc-stat-icon .wc-icon { width:18px; height:18px; }
     .competition-site .wc-stat>strong { font-size:30px; line-height:34px; letter-spacing:-.3px; }
-    .competition-site .wc-stat>strong.wc-stat-pending { font-size:17px; line-height:22px; letter-spacing:-.17px; }
+    .competition-site .wc-stat>strong.wc-stat-setting { font-size:17px; line-height:22px; letter-spacing:-.17px; }
     .competition-site .wc-stat>span:last-child { font-size:13px; line-height:18px; }
-    .competition-site .wc-award-note { display:block; }
     .competition-site .wc-section { padding-top:40px; }
     .competition-site .wc-heading { padding-inline:4px; }
     .competition-site .wc-heading p { font-size:12px; line-height:16px; letter-spacing:1.44px; margin-bottom:6px; }
@@ -230,7 +236,7 @@
     .competition-site .wc-footer { border:0; background:var(--wc-page); padding:32px 0 40px; }
     .competition-site .wc-footer-row { flex-direction:column; justify-content:center; font-size:12px; line-height:16px; text-align:center; }
     .competition-site .wc-footer-row>p { flex:none; max-width:300px; color:var(--wc-light); }
-    .competition-site .wc-footer-row>:not(p,.privacy-link) { display:none; }
+    .competition-site .wc-footer-row>:not(p,.privacy-link,.program-hotline) { display:none; }
 }
 @media (max-width:359px) {
     .competition-site .wc-hero-label { font-size:10px; letter-spacing:2px; }
@@ -379,6 +385,7 @@
 .competition-site .wc-aw-intro h1 { font-size:40px; font-weight:800; line-height:46px; letter-spacing:-.8px; }
 .competition-site .wc-aw-intro>p:last-child { color:var(--wc-secondary); font-size:16px; line-height:24px; }
 .competition-site .wc-aw-split { display:grid; grid-template-columns:300px minmax(0,1fr); gap:24px; align-items:start; margin-top:28px; }
+.competition-site .wc-aw-split.wc-aw-split-empty { grid-template-columns:minmax(0,1fr); gap:12px; }
 .competition-site .wc-aw-history { min-width:0; }
 .competition-site .wc-aw-period-list { display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:24px; background:white; }
 .competition-site .wc-aw-period-link { display:flex; gap:12px; align-items:center; padding:14px; border-radius:16px; min-width:0; }
@@ -411,8 +418,9 @@
 .competition-site .wc-aw-score { color:#ffffff99; font-size:13px; line-height:18px; }
 .competition-site .wc-aw-empty { display:flex; flex-direction:column; align-items:center; gap:20px; padding-block:56px; text-align:center; }
 .competition-site .wc-aw-empty h2 { font-size:24px; font-weight:700; line-height:32px; }
-.competition-site .wc-aw-filter { display:flex; flex-wrap:wrap; gap:6px; padding-top:12px; }
-.competition-site .wc-aw-filter a { flex:1; text-align:center; padding:10px 12px; border-radius:999px; border:1px solid var(--wc-border); background:white; font-size:14px; line-height:20px; font-weight:600; }
+.competition-site .wc-aw-filter { display:flex; }
+.competition-site .wc-aw-period-list+.wc-aw-filter { margin-top:12px; }
+.competition-site .wc-aw-filter a { text-align:center; padding:10px 16px; border-radius:999px; border:1px solid var(--wc-border); background:white; font-size:14px; line-height:20px; font-weight:600; }
 .competition-site .wc-aw-filter [aria-current] { background:var(--wc-text); color:white; border-color:var(--wc-text); }
 .competition-site .wc-aw-pagination { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:12px; font-size:13px; line-height:20px; }
 .competition-site .wc-aw-pagination :is(a,span[aria-disabled]) { padding:10px; border-radius:999px; background:white; font-weight:600; }
@@ -438,12 +446,14 @@
     .competition-site .wc-aw-split { display:flex; flex-direction:column; gap:32px; margin-top:20px; }
     .competition-site .wc-aw-selected { order:1; width:100%; }
     .competition-site .wc-aw-history { order:2; width:100%; }
+    .competition-site .wc-aw-split-empty .wc-aw-history { order:0; }
     .competition-site .wc-aw-history-heading { display:block; font-size:18px; font-weight:700; line-height:24px; letter-spacing:-.18px; margin-bottom:12px; }
     .competition-site .wc-aw-period-list { padding:4px 16px; gap:0; }
     .competition-site .wc-aw-period-link { border-radius:0; gap:14px; padding:16px 0; border-top:1px solid var(--wc-border); }
     .competition-site .wc-aw-period-link:first-child,.competition-site .is-selected:first-child+.wc-aw-period-link { border-top:0; }
     .competition-site .wc-aw-period-link.is-selected { display:none; }
     .competition-site .wc-aw-no-previous .wc-aw-period-list { display:none; }
+    .competition-site .wc-aw-no-previous .wc-aw-period-list+.wc-aw-filter { margin-top:0; }
     .competition-site .wc-aw-period-icon { width:40px; height:40px; }
     .competition-site .wc-aw-period-copy>span { font-size:13px; line-height:18px; color:var(--wc-secondary); }
     .competition-site .wc-aw-history-arrow { flex:none; }
@@ -490,7 +500,7 @@
 .competition-site .wc-d-meta { display:contents; }
 .competition-site .wc-d-name { display:flex; gap:14px; align-items:center; }
 .competition-site .wc-d-name strong { font-size:16px; font-weight:600; line-height:22px; overflow-wrap:anywhere; }
-.competition-site .wc-d-store { background:#fff1f2; border-radius:50%; flex:none; width:40px; height:40px; display:grid; place-items:center; }
+.competition-site .wc-d-store { background:#fff1f2; border-radius:50%; flex:none; width:40px; height:40px; object-fit:cover; }
 .competition-site .wc-d-province-copy { display:flex; align-items:center; gap:6px; font-size:14px; line-height:20px; color:var(--wc-secondary); overflow-wrap:anywhere; }
 .competition-site .wc-d-score { display:flex; align-items:center; gap:6px; font-size:13px; line-height:18px; color:var(--wc-light); flex-wrap:wrap; }
 .competition-site .wc-d-score strong { font-family:Montserrat,Inter,sans-serif; font-size:16px; line-height:20px; font-weight:700; color:var(--wc-text); overflow-wrap:anywhere; }
@@ -507,7 +517,6 @@
 .competition-site .wc-d-profile { display:flex; flex-direction:column; gap:24px; padding-top:32px; padding-bottom:100px; }
 .competition-site .wc-d-back { display:flex; align-items:center; gap:4px; color:var(--wc-secondary); font-size:14px; line-height:20px; align-self:flex-start; }
 .competition-site .wc-d-banner { height:280px; background:#e3e3e8; border-radius:32px; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; overflow:hidden; }
-.competition-site .wc-d-banner p { font-size:15px; font-weight:500; line-height:20px; color:var(--wc-light); }
 .competition-site .wc-d-photo { width:100%; height:100%; object-fit:cover; }
 .competition-site .wc-d-profile-heading { display:flex; align-items:center; gap:24px; }
 .competition-site .wc-d-profile-heading>div { min-width:0; flex:1; }
@@ -560,7 +569,7 @@
     .competition-site .wc-d-row { grid-template-columns:minmax(0,1fr) auto 12px; gap:4px 8px; padding:16px 0; }
     .competition-site .wc-d-name { grid-column:1; grid-row:1; }
     .competition-site .wc-d-name strong { font-size:15px; line-height:20px; }
-    .competition-site .wc-d-store { display:none; }
+    .competition-site .wc-d-store { width:28px; height:28px; }
     .competition-site .wc-d-meta { display:flex; flex-wrap:wrap; gap:4px 10px; grid-column:1; grid-row:2; min-width:0; }
     .competition-site .wc-d-province-copy { font-size:12px; line-height:16px; }
     .competition-site .wc-d-score { font-size:12px; line-height:16px; gap:4px; }

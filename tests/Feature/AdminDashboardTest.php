@@ -41,6 +41,34 @@ class AdminDashboardTest extends TestCase
             ->assertViewHas('topDealers', fn ($items) => $items->isEmpty());
     }
 
+    public function test_dashboard_tracks_use_their_own_totals_and_omit_empty_fills(): void
+    {
+        $data = $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))
+            ->assertOk()->original->getData();
+
+        foreach ([
+            [0, 100, 0, null, 100, 0],
+            [1, 100, 1, 1, 2, 50],
+            [2, 4, 50, 2, 200, 1],
+            [5, 5, 100, 6, 6, 100],
+            [null, 10, 0, 0, 10, 0],
+            [1, 0, 0, 1, null, 0],
+            [-1, 10, 0, 1, 0, 0],
+            [11, 10, 100, 9, 8, 100],
+            [1, 8, 12.5, 1, 4, 25],
+        ] as [$approved, $submissions, $monthlyPercent, $qualified, $dealers, $dealerPercent]) {
+            $data['overview']['approved_month'] = $approved;
+            $data['stats']['month_submissions'] = $submissions;
+            $data['overview']['qualified_dealers'] = $qualified;
+            $data['stats']['dealers'] = $dealers;
+            $html = view('admin.dashboard', $data)->render();
+            foreach (['ao-track' => $monthlyPercent, 'ao-track ao-track-secondary' => $dealerPercent] as $class => $percent) {
+                $fill = $percent > 0 ? '<i style="width:'.$percent.'%"></i>' : '';
+                $this->assertStringContainsString('<div class="'.$class.'" aria-hidden="true">'.$fill.'</div>', $html);
+            }
+        }
+    }
+
     public function test_global_counts_include_inactive_dealers_but_exclude_admins_from_sales_counts(): void
     {
         $admin = User::factory()->admin()->create();

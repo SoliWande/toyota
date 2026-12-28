@@ -15,6 +15,11 @@ class DealerProfile
         $slug = $dealer instanceof Dealer ? $dealer->slug : Dealer::whereKey($dealer)->value('slug');
         abort_unless($slug, 404);
 
+        return $this->baseUrl().'/'.$slug.'/';
+    }
+
+    public function baseUrl(): string
+    {
         $base = rtrim(config('dealer.public_base_url') ?: config('app.url'), '/');
         $parts = parse_url($base);
         if (! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['https', 'http'], true) || empty($parts['host'])
@@ -22,7 +27,13 @@ class DealerProfile
             throw new LogicException('Configure an HTTP(S) public Dealer base URL without credentials, query or fragment.');
         }
 
-        return $base.'/'.$slug.'/';
+        if (app()->isProduction() && $parts['scheme'] === 'http') {
+            $port = isset($parts['port']) && $parts['port'] !== 80 ? ':'.$parts['port'] : '';
+
+            return 'https://'.$parts['host'].$port.($parts['path'] ?? '');
+        }
+
+        return $base;
     }
 
     public function qr(int|Dealer $dealer): string

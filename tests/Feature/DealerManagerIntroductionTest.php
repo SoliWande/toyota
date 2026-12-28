@@ -138,7 +138,9 @@ class DealerManagerIntroductionTest extends TestCase
         $this->get(route('dealers.photo', $dealer->id))->assertOk();
         config(['dealer-registration.manager_contacts' => []]);
         $this->get(route('dealers.photo', $dealer->id))->assertNotFound();
-        $this->get(app(DealerProfile::class)->url($dealer))->assertOk()->assertDontSee('class="dr-dealer-photo"', false)->assertDontSee('href="tel:', false);
+        $this->get(app(DealerProfile::class)->url($dealer))->assertOk()
+            ->assertSee('class="dr-dealer-photo" src="'.app(DealerProfile::class)->baseUrl().'/competition/hero-desktop.png"', false)
+            ->assertDontSee(route('dealers.photo', $dealer))->assertDontSee('href="tel:', false);
     }
 
     public function test_export_browser_fixtures(): void

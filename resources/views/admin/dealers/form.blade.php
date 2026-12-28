@@ -1,4 +1,5 @@
 <x-admin.layout :title="$dealer->exists ? 'Sửa đại lý' : 'Thêm đại lý'">
+    @vite('resources/js/admin-dealers.js')
     <div class="mx-auto max-w-2xl">
         <a href="{{ route('admin.dealers.index') }}" class="text-sm text-slate-500 hover:text-red-600">← Danh sách đại lý</a>
         <h1 class="mb-7 mt-4 text-3xl font-bold">{{ $dealer->exists ? 'Sửa đại lý' : 'Thêm đại lý' }}</h1>
@@ -17,12 +18,7 @@
                 <label for="address" class="text-sm font-medium">Địa chỉ (tùy chọn)</label>
                 <textarea id="address" name="address" class="form-input" rows="3" maxlength="2000">{{ old('address', $dealer->address) }}</textarea>
             </div>
-            <div>
-                <label for="photo" class="text-sm font-medium">Ảnh đại lý (công khai)</label>
-                @if ($dealer->exists && $dealer->photo_path)<img src="{{ route('dealers.photo', $dealer) }}" alt="Ảnh đại lý hiện tại" class="my-3 max-h-48 rounded-lg object-cover">@endif
-                <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm">
-                <p class="mt-2 text-xs text-slate-500">JPG, PNG hoặc WebP, tối đa 5 MB và 4096 × 4096 px. Bỏ trống để giữ ảnh hiện tại.</p>
-            </div>
+            @include('admin.dealers.photo', ['editing' => $dealer, 'photoId' => 'photo'])
             <div>
                 <label for="is_active" class="text-sm font-medium">Trạng thái</label>
                 <select id="is_active" name="is_active" class="form-input" required>

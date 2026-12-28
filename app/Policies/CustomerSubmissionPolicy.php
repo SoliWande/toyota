@@ -41,4 +41,9 @@ class CustomerSubmissionPolicy
     {
         return $user->role === UserRole::Admin && $user->status === UserStatus::Active;
     }
+
+    public function export(User $user): bool
+    {
+        return $this->review($user, new CustomerSubmission);
+    }
 }

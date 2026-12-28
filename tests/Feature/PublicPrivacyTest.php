@@ -74,11 +74,11 @@ class PublicPrivacyTest extends TestCase
     public function test_public_awards_select_only_dealer_fields_while_admin_retains_sales_snapshots(): void
     {
         [$sales, $submission, $award] = $this->publishedAward();
-        $public = $this->get(route('awards.show', $award))->assertOk()->assertSee('Public historic Dealer')->viewData('award');
+        $public = $this->get(route('awards.show', $award))->assertOk()->assertSee($sales->dealer->name)->assertDontSee('Public historic Dealer')->viewData('award');
         $this->assertSame(['id', 'period_type', 'period_start', 'period_end', 'published_at'], array_keys($public->getAttributes()));
         $this->assertCount(1, $public->winners);
         $winner = $public->winners->sole();
-        $this->assertSame(['award_id', 'dealer_id', 'rank', 'score', 'dealer_name_snapshot', 'dealer_code_snapshot', 'winner_name_snapshot'], array_keys($winner->getAttributes()));
+        $this->assertSame(['award_id', 'dealer_id', 'rank', 'score', 'dealer_name_snapshot', 'dealer_code_snapshot', 'winner_name_snapshot', 'current_dealer_name', 'dealer_province'], array_keys($winner->getAttributes()));
         $this->assertSame('Public historic Dealer', $winner->winner_name_snapshot);
         $this->assertFalse($winner->relationLoaded('sales'));
 
@@ -189,7 +189,7 @@ class PublicPrivacyTest extends TestCase
             && ! collect($route->gatherMiddleware())->contains(fn ($middleware) => str_starts_with($middleware, 'auth')))
             ->map(fn ($route) => $route->uri())->sort()->values()->all();
         $expected = ['/', 'leaderboard', 'dealers', 'dealers/{dealer}', 'awards', 'awards/{award}', 'login', 'register', 'forgot-password', 'reset-password/{token}',
-            'dealers/{dealer}/qr', 'dealers/{dealer}/photo', 'dealers/{dealer}/profile', '{slug}', '{slug}/address/wards/{province}', 'sales/{slug}', 'sales/{slug}/avatar',
+            'dealers/{dealer}/qr', 'dealers/{dealer}/photo', 'dealers/{dealer}/share-image', 'dealers/{dealer}/profile', '{slug}', '{slug}/address/wards/{province}', 'sales/{slug}', 'sales/{slug}/avatar',
             'sanctum/csrf-cookie', '_ignition/health-check',
             // Existing read-only campaign/registration pages. Keep an explicit
             // allowlist: deriving it from the router would hide accidental exposure.

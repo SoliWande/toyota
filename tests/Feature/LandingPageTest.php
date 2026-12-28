@@ -49,7 +49,7 @@ class LandingPageTest extends TestCase
         }
     }
 
-    public function test_statistics_show_active_dealers_and_valid_dealer_points_only(): void
+    public function test_statistics_count_all_dealers_and_only_valid_dealer_points(): void
     {
         $activeDealer = Dealer::factory()->create();
         $inactiveDealer = Dealer::factory()->inactive()->create();
@@ -61,7 +61,8 @@ class LandingPageTest extends TestCase
         CustomerSubmission::factory()->create(['sales_id' => $active->id]);
         CustomerSubmission::factory()->rejected()->create(['sales_id' => $active->id, 'reviewed_by' => $admin->id]);
 
-        $this->get(route('home'))->assertOk()->assertViewHas('stats', ['dealers' => 1, 'points' => 2]);
+        $this->get(route('home'))->assertOk()->assertViewHas('stats', ['dealers' => 2, 'points' => 2])
+            ->assertSee('<strong>2</strong><span>đại lý trong hệ thống</span>', false);
     }
 
     public function test_month_preview_reuses_leaderboard_and_does_not_count_late_review_in_wrong_period(): void
@@ -91,7 +92,7 @@ class LandingPageTest extends TestCase
             ->assertDontSee('https://facebook.com/private.customer')->assertDontSee('PrivateCustomerNote')->assertDontSee('PrivateAdminNote');
     }
 
-    public function test_latest_award_is_chosen_by_publication_date_and_uses_only_snapshots(): void
+    public function test_latest_award_is_chosen_by_publication_date_and_uses_current_dealer_identity(): void
     {
         $winner = AwardWinner::factory()->create(['winner_name_snapshot' => 'Historic winner', 'dealer_name_snapshot' => 'Historic dealer']);
         $award = $winner->award;
@@ -102,11 +103,11 @@ class LandingPageTest extends TestCase
         $start = now()->startOfMonth()->subMonth();
         Award::factory()->create(['title' => 'Older published award', 'period_start' => $start, 'period_end' => $start->copy()->addMonth(), 'published_at' => now()->subDay(), 'published_by' => $admin->id]);
         $winner->sales->update(['name' => 'Renamed live Sales']);
-        $dealerWinner->dealer->update(['name' => 'Renamed live Dealer']);
+        $dealerWinner->dealer->update(['name' => 'Renamed live Dealer', 'province' => 'Thừa Thiên - Huế']);
         $this->get(route('home'))->assertOk()->assertViewHas('latestAward', fn ($item) => $item->id === $award->id)
-            ->assertDontSee('Historic winner')->assertSee('Historic dealer')->assertSee(route('awards.show', $award))
+            ->assertDontSee('Historic winner')->assertDontSee('Historic dealer')->assertSee(route('awards.show', $award))
             ->assertDontSee('Secret unpublished draft')->assertDontSee('Older published award')
-            ->assertDontSee('Renamed live Sales')->assertDontSee('Renamed live Dealer');
+            ->assertDontSee('Renamed live Sales')->assertSee('Renamed live Dealer')->assertSee('Thừa Thiên - Huế');
     }
 
     public function test_top_three_limit_and_query_count_are_constant(): void
@@ -137,14 +138,15 @@ class LandingPageTest extends TestCase
         DB::disableQueryLog();
     }
 
-    public function test_names_and_snapshot_content_are_escaped(): void
+    public function test_current_dealer_names_are_escaped(): void
     {
         $sales = User::factory()->active()->create(['name' => '<script>alert(1)</script>']);
         CustomerSubmission::factory()->approved()->create(['sales_id' => $sales->id]);
-        $winner = AwardWinner::factory()->dealer()->create(['dealer_name_snapshot' => '<img src=x onerror=alert(1)>']);
+        $winner = AwardWinner::factory()->dealer()->create();
+        $winner->dealer->update(['name' => '<img src=x onerror=alert(1)>']);
         $winner->award->forceFill(['published_at' => now(), 'published_by' => User::factory()->admin()->create()->id])->save();
         $this->get(route('home'))->assertOk()->assertDontSee($sales->name)
-            ->assertSee($winner->dealer_name_snapshot)->assertDontSee($winner->dealer_name_snapshot, false);
+            ->assertSee($winner->dealer->name)->assertDontSee($winner->dealer->name, false);
     }
 
     public function test_authenticated_cta_links_to_existing_role_and_status_destination(): void

@@ -2,17 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ProgramSetting;
 use Illuminate\Http\Response;
 
 final class CampaignRulesController extends Controller
 {
     public function __invoke(): Response
     {
-        // No database, Dealer context, draft read/write, session grant or customer data.
-        $sample = app()->environment(['local', 'testing']);
-        $document = $sample ? require resource_path('content/campaign-rules.php') : null;
+        $document = require resource_path('content/campaign-rules.php');
+        $program = ProgramSetting::current();
+        $period = $program->displayPeriod();
+        if ($period !== null) {
+            array_unshift($document['sections'], ['id' => 'thoi-gian', 'title' => 'Thời gian', 'body' => $period]);
+        }
+        if ($program->prize_details !== null) {
+            $document['sections'][] = ['id' => 'giai-thuong', 'title' => 'Giải thưởng', 'body' => $program->prize_details];
+        }
+        if ($program->hotline !== null) {
+            $document['sections'][] = ['id' => 'lien-he', 'title' => 'Liên hệ', 'body' => 'Hotline '.$program->hotline];
+        }
 
-        return response()->view('campaign.rules', compact('sample', 'document'))
+        return response()->view('campaign.rules', compact('document', 'period'))
             ->header('Cache-Control', 'no-store, private')->header('X-Robots-Tag', 'noindex, nofollow');
     }
 }

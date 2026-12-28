@@ -57,6 +57,7 @@
 .dr-site .dr-rules-split:has(#rules-quyen-loi:target) a[href="#rules-quyen-loi"],
 .dr-site .dr-rules-split:has(#rules-kiem-tra:target) a[href="#rules-kiem-tra"],
 .dr-site .dr-rules-split:has(#rules-bao-mat:target) a[href="#rules-bao-mat"],
+.dr-site .dr-rules-split:has(#rules-giai-thuong:target) a[href="#rules-giai-thuong"],
 .dr-site .dr-rules-split:has(#rules-lien-he:target) a[href="#rules-lien-he"] { --dr-rule-number-color:var(--dr-red); background:#fff1f2; color:#111; font-weight:600; }
 .dr-site .dr-rules-toc ol span { flex:none; white-space:nowrap; overflow-wrap:normal; word-break:normal; font-family:Montserrat,Arial,sans-serif; font-size:13px; font-weight:700; color:var(--dr-rule-number-color,#8e8e93); }
 .dr-site .dr-rules-toc .dr-rules-join { display:flex; margin:12px 4px 4px; padding:14px 20px; min-height:48px; font-size:15px; line-height:20px; }
@@ -67,6 +68,7 @@
 .dr-site .dr-rules-number { flex:none; white-space:nowrap; overflow-wrap:normal; word-break:normal; font-family:Montserrat,Arial,sans-serif; font-size:20px; line-height:28px; font-weight:700; color:var(--dr-red); }
 .dr-site .dr-rules-document h2 { font-size:20px; font-weight:700; line-height:28px; letter-spacing:-.1px; }
 .dr-site .dr-rules-document p { margin-top:8px; font-size:16px; line-height:26px; color:var(--dr-secondary); }
+.dr-site .dr-rules-document .dr-rules-prize { white-space:pre-line; overflow-wrap:anywhere; }
 .dr-site .dr-rules-mobile-number { display:none; white-space:nowrap; overflow-wrap:normal; word-break:normal; }
 @media (max-width:1000px) and (min-width:768px) {
     .dr-site .dr-rules-split { grid-template-columns:240px minmax(0,1fr); gap:20px; }
@@ -81,7 +83,7 @@
     .dr-site.dr-rules-page .dr-footer { padding:32px 0 40px; }
     .dr-site.dr-rules-page .dr-footer-row { flex-direction:column; text-align:center; }
     .dr-site.dr-rules-page .dr-footer-row>p { flex:none; }
-    .dr-site.dr-rules-page .dr-footer-row>:not(p,.privacy-link) { display:none; }
+    .dr-site.dr-rules-page .dr-footer-row>:not(p,.privacy-link,.program-hotline) { display:none; }
     .dr-site .dr-full-rules { width:calc(100% - 40px); padding-block:24px 48px; }
     .dr-site .dr-rules-heading { gap:8px; margin-bottom:8px; }
     .dr-site .dr-rules-heading h1 { font-size:24px; font-weight:700; line-height:1.3; letter-spacing:0; }

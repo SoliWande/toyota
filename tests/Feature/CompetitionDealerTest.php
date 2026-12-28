@@ -10,6 +10,7 @@ use App\Services\DealerProfile;
 use App\Services\LeaderboardService;
 use App\Services\ToyotaRealisticDemo;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\TestDatabase;
@@ -129,14 +130,27 @@ class CompetitionDealerTest extends TestCase
         $this->getJson(route('dealers.index', ['province' => ['invalid']]))->assertUnprocessable();
     }
 
-    public function test_photos_use_existing_private_media_endpoint_and_absent_files_use_fallback(): void
+    public function test_directory_and_profile_use_share_image_and_fall_back_when_missing_or_invalid(): void
     {
         Storage::fake('dealer_photos');
         $dealer = Dealer::factory()->create(['photo_path' => 'PRIVATE_PHOTO.jpg']);
-        $this->get(route('dealers.competition', $dealer))->assertOk()->assertViewHas('photoUrl', null)->assertDontSee('PRIVATE_PHOTO.jpg');
-        Storage::disk('dealer_photos')->put('PRIVATE_PHOTO.jpg', 'isolated-image');
-        $this->get(route('dealers.competition', $dealer))->assertOk()->assertViewHas('photoUrl', route('dealers.photo', $dealer))
-            ->assertDontSee('PRIVATE_PHOTO.jpg');
+        $default = app(DealerProfile::class)->baseUrl().'/competition/hero-desktop.png';
+        $public = [route('dealers.index'), route('dealers.competition', $dealer), route('dealers.profile', $dealer->slug)];
+        foreach ($public as $url) {
+            $this->get($url)->assertOk()->assertSee('src="'.$default.'"', false)->assertDontSee('PRIVATE_PHOTO.jpg');
+        }
+        Storage::disk('dealer_photos')->put('PRIVATE_PHOTO.jpg', 'invalid-image');
+        foreach ($public as $url) {
+            $this->get($url)->assertOk()->assertSee('src="'.$default.'"', false)->assertDontSee('PRIVATE_PHOTO.jpg');
+        }
+        Storage::disk('dealer_photos')->putFileAs('', UploadedFile::fake()->image('fixture.jpg'), 'PRIVATE_PHOTO.jpg');
+        $image = app(DealerProfile::class)->baseUrl().route('dealers.share-image', ['dealer' => $dealer->id, 'v' => hash('sha256', 'PRIVATE_PHOTO.jpg')], absolute: false);
+        foreach ($public as $url) {
+            $response = $this->get($url)->assertOk()->assertSee('src="'.$image.'"', false)->assertDontSee('PRIVATE_PHOTO.jpg');
+            if ($url !== route('dealers.index')) {
+                $response->assertSee('property="og:image" content="'.$image.'"', false);
+            }
+        }
     }
 
     public function test_profile_query_budget_is_constant_when_dealer_has_more_staff(): void

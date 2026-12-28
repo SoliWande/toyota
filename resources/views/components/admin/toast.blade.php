@@ -1,2 +1,2 @@
-@props(['id'])
-<div id="{{ $id }}" {{ $attributes->class(['ad-toast']) }} data-admin-toast role="status" hidden><span class="ad-toast-icon"><x-admin.icon name="tick" :size="14" /></span><span>{{ $slot }}</span>@isset($action)<span class="ad-toast-action">{{ $action }}</span>@endisset</div>
+@props(['id', 'visible' => false, 'error' => false])
+<div id="{{ $id }}" {{ $attributes->class(['ad-toast', 'ad-toast-error' => $error]) }} data-admin-toast role="{{ $error ? 'alert' : 'status' }}" @if (! $visible) hidden @endif><span class="ad-toast-icon"><x-admin.icon :name="$error ? 'close' : 'tick'" :size="14" /></span><span>{{ $slot }}</span>@isset($action)<span class="ad-toast-action">{{ $action }}</span>@endisset</div>

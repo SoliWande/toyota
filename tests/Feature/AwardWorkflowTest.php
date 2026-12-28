@@ -7,6 +7,8 @@ use App\Models\AwardWinner;
 use App\Models\CustomerSubmission;
 use App\Models\User;
 use App\Services\AwardResults;
+use App\Services\CallAudit\FreezeClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestDatabase;
@@ -33,7 +35,7 @@ class AwardWorkflowTest extends TestCase
             ->assertSee($sales->dealer->name)->assertSee('01/11, 07:00')
             ->assertDontSee('PRIVATE_INTERNAL_SALES')->assertDontSee('PRIVATE_CUSTOMER')
             ->assertDontSee('Đang kiểm tra')->assertDontSee('Đang gọi')->assertDontSee('Vượt ngưỡng sai')->assertDontSee('Được đôn lên')
-            ->assertDontSee('data-admin-toast', false)->assertDontSee('<dialog', false);
+            ->assertDontSee('data-admin-toast', false)->assertSee('+ Tạo kỳ vinh danh')->assertSee('<dialog', false);
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($document);
@@ -59,6 +61,10 @@ class AwardWorkflowTest extends TestCase
         $award->forceFill(['published_at' => now(), 'published_by' => $admin->id])->save();
         $before = $award->fresh()->getAttributes();
         $winners = $award->winners()->get()->toArray();
+        $this->actingAs($admin)->post(route('admin.awards.store'), [
+            'period_type' => 'monthly', 'period_date' => $award->period_start->toDateString(),
+        ])->assertRedirect(route('admin.awards.index', ['selected' => $award->id]));
+        $this->assertDatabaseCount('awards', 1);
         $dealer->dealer->update(['name' => 'Live Dealer renamed']);
         $this->actingAs($admin)->get(route('admin.awards.index', ['selected' => $award->id]))->assertOk()
             ->assertSee('Historic Dealer')->assertSee('Đã công bố')->assertDontSee('Live Dealer renamed')->assertDontSee('PRIVATE_HISTORIC_SALES')
@@ -87,7 +93,29 @@ class AwardWorkflowTest extends TestCase
         foreach ([User::factory()->dealer()->create(), User::factory()->admin()->create(['status' => 'blocked'])] as $actor) {
             $this->actingAs($actor)->getJson(route('admin.awards.index', ['selected' => $week->id]))->assertForbidden();
             $this->getJson(route('admin.awards.show', $week))->assertForbidden();
+            $this->postJson(route('admin.awards.store'), ['period_type' => 'monthly', 'period_date' => '2026-10-01'])->assertForbidden();
         }
+    }
+
+    public function test_first_month_from_modal_opens_selected_draft_and_cannot_publish_before_vietnam_midnight(): void
+    {
+        $this->mock(FreezeClock::class)->shouldReceive('now')->andReturn(CarbonImmutable::parse('2026-12-31 16:59:59 UTC'));
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.awards.index'))
+            ->assertOk()->assertSee('Chưa có kỳ vinh danh nào.')->assertSee('+ Tạo kỳ vinh danh')
+            ->assertSee('name="month"', false)->assertSee('name="year"', false)->assertDontSee('name="title"', false);
+        $input = ['month' => '12', 'year' => '2026', 'period_type' => 'monthly'];
+        $response = $this->post(route('admin.awards.store'), $input)->assertSessionHasNoErrors();
+        $award = Award::sole();
+        $this->assertSame('Tháng 12/2026', $award->title);
+        $this->assertSame('2026-12-31 17:00:00', $award->period_end->toDateTimeString());
+        $url = route('admin.awards.index', ['selected' => $award->id]);
+        $response->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('Tạo kỳ vinh danh thành công.')->assertSee('+ Tạo kỳ vinh danh')
+            ->assertDontSee('Chưa có kỳ vinh danh nào.')->assertViewHas('selected', fn ($row) => $row->is($award))
+            ->assertViewHas('publication', fn ($result) => ! $result['can_publish'] && in_array('period_not_ended', $result['blockers'], true));
+        $this->post(route('admin.awards.store'), $input)->assertRedirect($url)
+            ->assertSessionHas('award_notice', 'Kỳ vinh danh đã tồn tại. Đã mở kỳ hiện có.');
+        $this->assertNull(Award::sole()->published_at);
     }
 
     #[DataProvider('draftPeriods')]
@@ -111,7 +139,7 @@ class AwardWorkflowTest extends TestCase
     public static function draftPeriods(): array
     {
         return [
-            ['weekly', '2026-10-04', '2026-09-27 17:00:00', '2026-10-04 17:00:00'],
+            ['monthly', '2027-01-01', '2026-12-31 17:00:00', '2027-01-31 17:00:00'],
             ['monthly', '2026-10-31', '2026-09-30 17:00:00', '2026-10-31 17:00:00'],
         ];
     }
@@ -122,9 +150,9 @@ class AwardWorkflowTest extends TestCase
         $this->actingAs($admin)->post(route('admin.awards.store'), ['period_type' => 'monthly', 'period_date' => '2026-10-01', 'title' => 'First title']);
         $award = Award::sole();
         $this->post(route('admin.awards.store'), ['period_type' => 'monthly', 'period_date' => '2026-10-31', 'title' => 'Different title'])
-            ->assertRedirect(route('admin.awards.show', $award));
+            ->assertRedirect(route('admin.awards.index', ['selected' => $award->id]));
         $this->assertDatabaseCount('awards', 1);
-        $this->assertSame('First title', $award->fresh()->title);
+        $this->assertSame('Tháng 10/2026', $award->fresh()->title);
     }
 
     public function test_preview_selects_top_three_sales_and_dealers_by_submitted_time_and_leaderboard_ties(): void
@@ -181,7 +209,7 @@ class AwardWorkflowTest extends TestCase
         $this->assertSame([$early->dealer_id, $late->dealer_id], $preview['dealers']->pluck('dealer_id')->all());
     }
 
-    public function test_public_history_shows_published_snapshots_only_and_hides_drafts_and_customer_data(): void
+    public function test_public_history_shows_current_dealer_name_and_hides_drafts_and_customer_data(): void
     {
         $draft = Award::factory()->weekly()->create(['title' => 'Secret draft']);
         $winner = AwardWinner::factory()->create(['winner_name_snapshot' => 'Historic Sales', 'dealer_name_snapshot' => 'Historic Dealer']);
@@ -196,8 +224,8 @@ class AwardWorkflowTest extends TestCase
         $dealerWinner->dealer->update(['name' => 'Live Dealer renamed']);
         $this->get(route('awards.index'))->assertOk()->assertSee(route('awards.show', $award))->assertDontSee($draft->title);
         $this->get(route('awards.show', $draft))->assertNotFound();
-        $this->get(route('awards.show', $award))->assertOk()->assertDontSee('Historic Sales')->assertSee('Historic Dealer')
-            ->assertDontSee('Live Sales renamed')->assertDontSee('Live Dealer renamed')
+        $this->get(route('awards.show', $award))->assertOk()->assertDontSee('Historic Sales')->assertDontSee('Historic Dealer')
+            ->assertDontSee('Live Sales renamed')->assertSee('Live Dealer renamed')
             ->assertDontSee('PrivateCustomerName')->assertDontSee('PrivateCustomerPhone')->assertDontSee('PrivateCustomerNote')
             ->assertDontSee('https://facebook.com/private.customer');
     }
@@ -213,11 +241,11 @@ class AwardWorkflowTest extends TestCase
         $this->postJson(route('admin.awards.store'), ['period_type' => 'weekly', 'period_date' => '2026-10-01'])->assertForbidden();
     }
 
-    public function test_invalid_draft_type_date_or_title_is_rejected(): void
+    public function test_weekly_and_invalid_draft_dates_are_rejected(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        foreach ([['period_type' => 'daily'], ['period_date' => '2026-02-30'], ['title' => str_repeat('a', 256)]] as $invalid) {
-            $this->post(route('admin.awards.store'), array_merge(['period_type' => 'weekly', 'period_date' => '2026-10-01'], $invalid))
+        foreach ([['period_type' => 'weekly'], ['period_type' => 'daily'], ['period_date' => '2026-02-30']] as $invalid) {
+            $this->post(route('admin.awards.store'), array_merge(['period_type' => 'monthly', 'period_date' => '2026-10-01'], $invalid))
                 ->assertSessionHasErrors(array_key_first($invalid));
         }
         $this->assertDatabaseCount('awards', 0);
@@ -239,6 +267,6 @@ class AwardWorkflowTest extends TestCase
         $this->get(route('awards.index', ['period_type' => 'monthly', 'page' => 2]))->assertOk()
             ->assertViewHas('awards', fn ($items) => $items->count() === 1);
         $this->get(route('awards.index', ['period_type' => 'weekly']))->assertOk()
-            ->assertViewHas('awards', fn ($items) => $items->total() === 0);
+            ->assertViewHas('awards', fn ($items) => $items->total() === 13 && $items->count() === 12);
     }
 }

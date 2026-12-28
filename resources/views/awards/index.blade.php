@@ -1,1 +1,1 @@
-<x-competition.awards-page :awards="$awards" :selected-award="$selectedAward" :period-type="$periodType" />
+<x-competition.awards-page :awards="$awards" :selected-award="$selectedAward" />

@@ -14,12 +14,22 @@ class AwardDraftRequest extends FormRequest
         return $this->user()->can('create', Award::class);
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->hasAny(['month', 'year'])) {
+            $year = $this->input('year');
+            $month = $this->input('month');
+            $this->merge(['period_date' => is_scalar($year) && is_scalar($month)
+                ? $year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'-01'
+                : null]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            'period_type' => ['required', Rule::enum(AwardPeriod::class)],
-            'period_date' => ['required', 'date_format:Y-m-d'],
-            'title' => ['nullable', 'string', 'max:255'],
+            'period_type' => ['required', Rule::in([AwardPeriod::Monthly->value])],
+            'period_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1001-01-01', 'before:9999-12-01'],
         ];
     }
 }

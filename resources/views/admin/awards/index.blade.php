@@ -7,7 +7,18 @@
         $vn = \App\Services\CompetitionTime::local(...);
     @endphp
     <div class="ac-page">
-        <header class="ac-head"><h1>Vinh danh</h1><p>Mỗi tháng một kỳ, chốt theo giờ Việt Nam. Chỉ công bố sau khi kiểm tra top 3.</p></header>
+        <header class="ac-head">
+            <div class="ac-title-row">
+                <h1>Vinh danh</h1>
+                @can('create', \App\Models\Award::class)
+                    <x-admin.button id="ac-create" size="36" aria-haspopup="dialog" aria-controls="ac-draft">+ Tạo kỳ vinh danh</x-admin.button>
+                @endcan
+            </div>
+            <p>Mỗi tháng một kỳ, chốt theo giờ Việt Nam. Chỉ công bố sau khi kiểm tra top 3.</p>
+        </header>
+        @if ($awards->isEmpty())
+            <p class="ac-empty">Chưa có kỳ vinh danh nào.</p>
+        @else
         <div class="ac-split">
             <nav class="ac-periods" aria-label="Các kỳ">
                 @foreach ($awards as $award)
@@ -18,7 +29,6 @@
                     </a>
                 @endforeach
             </nav>
-            @if ($selected)
                 @php
                     $published = $selected->published_at !== null;
                     $readyToPublish = $publication['can_publish'] ?? false;
@@ -74,7 +84,36 @@
                     <div class="ac-threshold"><img src="{{ asset('admin/icons/c07-info.png') }}" width="16" height="16" alt=""><p>Không nghe máy 2 lần thì không tính là sai.</p></div>
                     <footer class="ac-actions"><button type="button" class="ac-call" @disabled(!$callUrl) data-call-url="{{ $callUrl }}" data-call-command="{{ $callCommand }}" data-award-id="{{ $selected->id }}" data-month="{{ \App\Services\CompetitionTime::local($selected->period_start)->format('Y-m') }}"><img src="{{ asset('admin/icons/c07-phone.png') }}" width="16" height="16" alt="">Mở danh sách gọi</button><div class="ac-spacer"></div><p><img src="{{ asset('admin/icons/c07-lock.png') }}" width="14" height="14" alt="">Mở khi cả 3 đại lý đã kiểm tra xong</p><button type="button" class="ac-publish" @disabled(!($publication['can_publish'] ?? false)) data-publish-url="{{ route('admin.awards.publish', $selected) }}" data-fingerprint="{{ $publication['preview_fingerprint'] ?? '' }}">Công bố kỳ</button></footer>
                 </section>
-            @endif
         </div>
+        @endif
     </div>
+    @can('create', \App\Models\Award::class)
+        @php($today = now(config('app.business_timezone')))
+        <x-admin.modal id="ac-draft" title="Tạo kỳ vinh danh" variant="compact">
+            <form id="ac-draft-form" action="{{ route('admin.awards.store') }}" method="POST">
+                @csrf
+                <input type="hidden" name="period_type" value="monthly">
+                <label>Chọn tháng
+                    <select name="month" required autofocus>
+                        @foreach (range(1, 12) as $month)
+                            <option value="{{ sprintf('%02d', $month) }}" @selected((int) old('month', $today->month) === $month)>Tháng {{ $month }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Chọn năm
+                    <input type="number" name="year" min="1001" max="9999" required value="{{ (int) old('year', $today->year) }}">
+                </label>
+                @if ($errors->hasAny(['period_type', 'period_date']))
+                    <p role="alert">Vui lòng chọn tháng và năm hợp lệ.</p>
+                @endif
+            </form>
+            <x-slot:footer>
+                <x-admin.button variant="secondary" data-admin-modal-close>Hủy</x-admin.button>
+                <x-admin.button type="submit" form="ac-draft-form">Tạo kỳ</x-admin.button>
+            </x-slot:footer>
+        </x-admin.modal>
+    @endcan
+    @if (session('award_notice'))
+        <x-admin.toast id="ac-draft-toast">{{ session('award_notice') }}</x-admin.toast>
+    @endif
 </x-admin.layout>

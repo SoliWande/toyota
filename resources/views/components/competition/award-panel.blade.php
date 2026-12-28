@@ -10,12 +10,13 @@
         </div>
         <div class="wc-aw-winners" aria-label="Đại lý được vinh danh">
             @foreach ($award->winners as $winner)
+                @php($dealerName = $winner->current_dealer_name ?? $winner->dealer_name_snapshot)
                 <article class="wc-aw-winner wc-aw-rank-{{ $winner->rank }}" data-award-rank="{{ $winner->rank }}">
                     <span class="wc-aw-medal"><img class="wc-aw-desktop" src="{{ asset('competition/awards/trophy-22.svg') }}" width="22" height="22" alt="" aria-hidden="true"><img class="wc-aw-mobile" src="{{ asset('competition/awards/trophy-18.svg') }}" width="18" height="18" alt="" aria-hidden="true"></span>
                     <div class="wc-aw-winner-copy">
                         <p class="wc-aw-rank">HẠNG {{ $winner->rank }}</p>
-                        <h3><x-dealer-link :dealer-id="$winner->dealer_id" :name="filled($winner->dealer_name_snapshot) ? $winner->dealer_name_snapshot : 'Chưa có thông tin tên đại lý'" :public="true" /></h3>
-                        <p class="wc-aw-score">@if (filled($winner->dealer_code_snapshot)){{ $winner->dealer_code_snapshot }} · @endif{{ $winner->score === null ? 'Chưa có thông tin điểm' : number_format($winner->score, 0, ',', '.').' điểm' }}</p>
+                        <h3><x-dealer-link :dealer-id="$winner->dealer_id" :name="filled($dealerName) ? $dealerName : 'Chưa có thông tin tên đại lý'" :public="true" /></h3>
+                        <p class="wc-aw-score">@if (filled($winner->dealer_code_snapshot)){{ $winner->dealer_code_snapshot }} · @endif @if (filled($winner->dealer_province ?? null)){{ $winner->dealer_province }} · @endif{{ $winner->score === null ? 'Chưa có thông tin điểm' : number_format($winner->score, 0, ',', '.').' điểm' }}</p>
                     </div>
                 </article>
             @endforeach

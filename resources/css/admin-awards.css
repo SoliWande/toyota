@@ -3,6 +3,13 @@
 .ad-admin .ac-page{display:flex;flex-direction:column;gap:20px}
 .ad-admin .ac-page :is(h1,h2,p){margin:0}
 .ad-admin .ac-head{display:flex;flex-direction:column;gap:6px}
+.ad-admin .ac-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ad-admin .ac-empty{padding:48px 16px;text-align:center;color:#5e5e66;border:1px solid #ededf0;border-radius:20px;background:white}
+#ac-draft-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#ac-draft-form label{display:grid;gap:8px;font-size:14px;font-weight:600}
+#ac-draft-form :is(input,select){width:100%;min-width:0;height:42px;border:1px solid #d9d9de;border-radius:12px;background:white;padding:0 12px;color:#111;font:400 14px Inter,sans-serif}
+#ac-draft-form [role=alert]{grid-column:1/-1;margin:0;color:#b42318}
+#ac-draft-toast{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:100;pointer-events:none}
 .ad-admin .ac-head h1{font:800 28px/34px Inter,sans-serif;letter-spacing:-.42px}
 .ad-admin .ac-head p{font:400 14px/20px Inter,sans-serif;color:#5e5e66}
 .ad-admin .ac-split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
