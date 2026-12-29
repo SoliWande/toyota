@@ -3,7 +3,7 @@
     <x-competition.account-art />
     <section class="wc-auth-panel wc-register-panel" aria-labelledby="wc-auth-title">
         <header class="wc-auth-heading"><h1 id="wc-auth-title">Tạo tài khoản</h1><p>Chọn vai trò và đại lý bạn đang làm việc.</p></header>
-        <form class="wc-auth-form wc-register-form" method="POST" action="{{ route('register') }}" data-account-form>
+        <form class="wc-auth-form wc-register-form" method="POST" action="{{ route('register') }}" data-account-form data-ga4-form="account_registration">
             @csrf
             <fieldset class="wc-role-field"><legend>Bạn là</legend><div class="wc-role-options">
                 @foreach (['sales' => ['Nhân viên kinh doanh', 'Quản lý đại lý duyệt'], 'dealer' => ['Quản lý đại lý', 'Ô tô Sài Gòn duyệt']] as $value => [$label, $help])

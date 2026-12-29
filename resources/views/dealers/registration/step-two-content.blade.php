@@ -39,7 +39,7 @@
 <section @class(['dr-container', 'dr-step-two', 'dr-d02' => $isD02]) aria-labelledby="dr-step-two-title">
     <a class="dr-back" href="{{ $backUrl }}" data-back-step><span>‹</span> &nbsp; Quay lại</a>
     <div class="dr-step-heading"><div><p class="dr-step-eyebrow"><span>Bước 2/2 · Phần 2/2</span><span>Thông tin xe &amp; địa chỉ</span></p><h1 id="dr-step-two-title" tabindex="-1">Thêm vài thông tin về xe</h1><p>Để ban quản trị xác nhận bạn là chủ xe.</p></div><div class="dr-progress" aria-label="Bước 2 trên 2, phần 2 trên 2"><span class="is-complete"></span><span class="is-complete"></span></div></div>
-    <form method="{{ $preview ? 'dialog' : 'POST' }}" @unless ($preview) action="{{ route('dealers.registrations.store', $dealer->slug) }}" @endunless data-step-two data-ui-form class="dr-step-two-form" novalidate @if ($preview) aria-describedby="dr-step-two-notice" @endif>
+    <form method="{{ $preview ? 'dialog' : 'POST' }}" @unless ($preview) action="{{ route('dealers.registrations.store', $dealer->slug) }}" @endunless data-step-two data-ui-form data-ga4-form="customer_vehicle" class="dr-step-two-form" novalidate @if ($preview) aria-describedby="dr-step-two-notice" @endif>
         @unless ($preview)
             @csrf
             <input type="hidden" name="_flow" value="two-step">

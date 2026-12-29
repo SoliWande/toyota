@@ -16,11 +16,6 @@ final class StandeeController extends Controller
         $dealer = $data->currentDealer($request->user());
         $this->authorize('view', $dealer);
 
-        return response($standee->pdf($dealer, $profile), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="dealer-'.$dealer->id.'-standee-a4.pdf"',
-            'Cache-Control' => 'no-store, private',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $standee->download($dealer, $profile, $request->query('size', 'a4'));
     }
 }

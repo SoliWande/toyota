@@ -4,6 +4,7 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
+    <x-public.analytics />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Cùng các đại lý Toyota kết nối thành viên cộng đồng Veloz & Hilux. Theo dõi thành tích, bảng xếp hạng và những kỳ vinh danh.">
     <title>{{ $title }}</title>

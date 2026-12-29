@@ -4,6 +4,7 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
+    <x-public.analytics />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{{ $description }}">
     @if ($preview || $rules)<meta name="robots" content="noindex, nofollow">@endif

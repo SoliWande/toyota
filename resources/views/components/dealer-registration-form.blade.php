@@ -8,7 +8,7 @@
     @if ($errors->any())
         <div role="alert" class="mt-5 rounded-xl bg-red-50 p-4 text-red-900">Thông tin chưa hợp lệ. Vui lòng kiểm tra các trường và gửi lại.</div>
     @endif
-    <form method="POST" action="{{ route('dealers.registrations.store', ['slug' => $dealer->slug]) }}" class="mt-6 space-y-5">
+    <form method="POST" action="{{ route('dealers.registrations.store', ['slug' => $dealer->slug]) }}" data-ga4-form="customer_registration" class="mt-6 space-y-5">
         @csrf
         <div>
             <label for="customer_name" class="text-sm font-medium">Họ và tên <span aria-hidden="true">*</span></label>

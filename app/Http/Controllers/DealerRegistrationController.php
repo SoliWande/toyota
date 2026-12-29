@@ -53,7 +53,8 @@ class DealerRegistrationController extends Controller
         $message = 'Đã nhận đăng ký. Đại lý sẽ liên hệ để xác minh; thông tin đang chờ Admin duyệt.';
         $response = $request->expectsJson()
             ? response()->json(['message' => $message], 201)
-            : redirect()->to(route('dealers.profile', ['slug' => $slug]).'#registration')->with('registration_success', $message);
+            : redirect()->to(route('dealers.profile', ['slug' => $slug]).'#registration')
+                ->with('registration_success', $message)->with('ga4_customer_registered', $slug);
         $response->headers->set('Cache-Control', 'no-store, private');
 
         return $response;

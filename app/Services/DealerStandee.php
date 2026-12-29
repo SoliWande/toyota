@@ -4,14 +4,49 @@ namespace App\Services;
 
 use App\Models\Dealer;
 use GdImage;
+use Illuminate\Http\Response;
 
-/** Single-page A4 print artwork. Lossless RGB keeps QR modules sharp at 300 dpi. */
 final class DealerStandee
 {
     private const WIDTH = 2480;
 
     private const HEIGHT = 3508;
 
+    public function __construct(private readonly LargeDealerStandee $largeStandee) {}
+
+    public function sizes(): array
+    {
+        $sizes = config('dealer-standee.sizes');
+        foreach ($sizes as $size => $paper) {
+            $sizes[$size]['ready'] = $size === 'a4' || $this->largeStandee->template($size, $paper) !== null;
+        }
+
+        return $sizes;
+    }
+
+    public function download(Dealer $dealer, DealerProfile $profile, mixed $size): Response
+    {
+        $sizes = config('dealer-standee.sizes');
+        abort_unless(is_string($size) && isset($sizes[$size]), 422, 'Khổ in không hợp lệ.');
+
+        if ($size === 'a4') {
+            $pdf = $this->pdf($dealer, $profile);
+        } else {
+            $paper = $sizes[$size];
+            $template = $this->largeStandee->template($size, $paper);
+            abort_if($template === null, 409, 'Chờ cập nhật mẫu in.');
+            $pdf = $this->largeStandee->pdf($dealer, $profile->url($dealer), $paper, $template);
+        }
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="dealer-'.$dealer->id.'-standee-'.$size.'.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** The existing A4 artwork, with lossless RGB at 300 dpi. */
     public function pdf(Dealer $dealer, DealerProfile $profile): string
     {
         $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
@@ -57,19 +92,8 @@ final class DealerStandee
             '<< /Length '.strlen($content).">>\nstream\n".$content.'endstream',
             '<< /Type /Annot /Subtype /Link /Rect [60 55 535 90] /Border [0 0 0] /A << /S /URI /URI <'.bin2hex($url).'> >> >>',
         ];
-        $pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
-        $offsets = [0];
-        foreach ($objects as $index => $object) {
-            $offsets[] = strlen($pdf);
-            $pdf .= ($index + 1)." 0 obj\n".$object."\nendobj\n";
-        }
-        $xref = strlen($pdf);
-        $pdf .= "xref\n0 7\n0000000000 65535 f \n";
-        foreach (array_slice($offsets, 1) as $offset) {
-            $pdf .= sprintf("%010d 00000 n \n", $offset);
-        }
 
-        return $pdf."trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+        return StandeePdf::build($objects);
     }
 
     private function text(GdImage $image, string $text, int $size, int $baseline, int $color): void

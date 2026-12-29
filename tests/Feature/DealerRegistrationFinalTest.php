@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\LeaderboardPeriod;
+use App\Http\Middleware\TrustHosts;
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
@@ -115,7 +116,12 @@ class DealerRegistrationFinalTest extends TestCase
     {
         $dealer = Dealer::factory()->create();
         $id = $this->draft($dealer);
-        $this->finish($dealer, $id, ['odo' => '25000'])->assertRedirect(route('dealers.registrations.success', $dealer->slug));
+        $success = route('dealers.registrations.success', $dealer->slug);
+        $this->finish($dealer, $id, ['license_plate' => 'invalid'])
+            ->assertRedirect(route('dealers.registrations.step-two', $dealer->slug))
+            ->assertSessionMissing('ga4_customer_registered');
+        $this->finish($dealer, $id, ['odo' => '25000'])->assertRedirect($success)
+            ->assertSessionHas('ga4_customer_registered', $dealer->slug);
         $this->assertSame(1, CustomerSubmission::count());
         $record = CustomerSubmission::sole();
         $this->assertSame('pending', $record->status->value);
@@ -129,7 +135,16 @@ class DealerRegistrationFinalTest extends TestCase
         $this->assertTrue($record->license_plate === '51K98765');
         $this->assertSame(0, app(LeaderboardService::class)->dealers(LeaderboardPeriod::AllTime)->count());
         $this->assertSame(0, $record->moderationReviews()->count());
-        $this->finish($dealer, $id)->assertRedirect(route('dealers.registrations.success', $dealer->slug));
+        $publicOrigin = 'https://community.example.org';
+        $publicSuccess = $publicOrigin.route('dealers.registrations.success', $dealer->slug, false);
+        config(['app.url' => $publicOrigin, 'analytics.ga4_measurement_id' => 'G-'.'FIXTURE01']);
+        $this->withoutMiddleware(TrustHosts::class);
+        $this->app->instance('env', 'production');
+        $this->get($publicSuccess)->assertOk()->assertSee('generate_lead')->assertSessionMissing('ga4_customer_registered');
+        $this->get($publicSuccess)->assertOk()->assertDontSee('generate_lead');
+        $this->app->instance('env', 'testing');
+
+        $this->finish($dealer, $id)->assertRedirect($publicSuccess)->assertSessionMissing('ga4_customer_registered');
         for ($i = 0; $i < 2; $i++) {
             $response = $this->get(route('dealers.registrations.success', $dealer->slug))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
             $this->assertTrue(str_contains($response->getContent(), 'href="https://web.facebook.com/groups/376631239337942"'));

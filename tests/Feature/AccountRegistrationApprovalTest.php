@@ -6,6 +6,7 @@ use App\Actions\ReviewAccountRegistration;
 use App\Enums\LeaderboardPeriod;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Http\Middleware\TrustHosts;
 use App\Models\CustomerSubmission;
 use App\Models\Dealer;
 use App\Models\ModerationReview;
@@ -59,7 +60,16 @@ class AccountRegistrationApprovalTest extends TestCase
         $this->assertSame('0901234567', $account->phone);
         $this->assertTrue(Hash::check('safe-password-123', $account->password));
         $this->assertNull($account->reviewed_by);
-        $this->get(route('account.status'))->assertOk()->assertSee($dealer->name)->assertSee($role === 'dealer' ? 'Admin Ô tô Sài Gòn' : 'Quản lý đại lý');
+        $publicOrigin = 'https://community.example.org';
+        $status = $publicOrigin.route('account.status', absolute: false);
+        config(['app.url' => $publicOrigin, 'analytics.ga4_measurement_id' => 'G-'.'FIXTURE01']);
+        $this->withoutMiddleware(TrustHosts::class);
+        $this->app->instance('env', 'production');
+        $response = $this->get($status)->assertOk()->assertSee($dealer->name)->assertSee($role === 'dealer' ? 'Admin Ô tô Sài Gòn' : 'Quản lý đại lý');
+        $this->assertSame($role === 'sales', str_contains($response->getContent(), 'sign_up'));
+        $this->get($status)->assertOk()->assertDontSee('sign_up');
+        $this->app->instance('env', 'testing');
+
         $this->getJson(route($account->role === UserRole::Dealer ? 'dealer.dashboard' : 'sales.dashboard'))->assertForbidden();
         $this->postJson(route('account.resubmit'))->assertUnprocessable();
         $this->assertSame(0, ModerationReview::count());
@@ -74,6 +84,7 @@ class AccountRegistrationApprovalTest extends TestCase
         $this->get(route('register'))->assertOk()->assertDontSee('private-password');
         $this->assertSame(0, User::count());
         $this->assertNull(session()->getOldInput('password'));
+        $this->assertFalse(session()->has('sales_registered'));
     }
 
     public function test_inactive_admin_cannot_review_manager_and_non_admin_cannot_access_admin_queue(): void

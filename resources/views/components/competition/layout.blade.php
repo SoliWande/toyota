@@ -3,6 +3,7 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
+    <x-public.analytics />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Cùng các đại lý Toyota kết nối chủ xe với cộng đồng Veloz & Hilux. Lan toả giá trị, ghi nhận nỗ lực.">
     <title>{{ $title }}</title>

@@ -155,15 +155,17 @@ class DealerController extends Controller
         return redirect()->route('admin.dealers.index')->with('success', 'Đã cập nhật trạng thái đại lý.');
     }
 
-    public function download(Dealer $dealer, string $format, DealerProfile $profile, DealerStandee $standee): Response
+    public function download(Request $request, Dealer $dealer, string $format, DealerProfile $profile, DealerStandee $standee): Response
     {
         // Admin-only adapter; Manager own-Dealer endpoints retain their existing policy.
         $this->authorize('viewAny', Dealer::class);
-        $pdf = $format === 'pdf';
+        if ($format === 'pdf') {
+            return $standee->download($dealer, $profile, $request->query('size', 'a4'));
+        }
 
-        return response($pdf ? $standee->pdf($dealer, $profile) : $profile->qr($dealer), 200, [
-            'Content-Type' => $pdf ? 'application/pdf' : 'image/png',
-            'Content-Disposition' => 'attachment; filename="dealer-'.$dealer->id.($pdf ? '-standee-a4.pdf' : '-qr.png').'"',
+        return response($profile->qr($dealer), 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="dealer-'.$dealer->id.'-qr.png"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);

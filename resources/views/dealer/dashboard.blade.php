@@ -39,7 +39,18 @@
     </div>
     <div class="wc-dashboard-bottom">
         <x-competition.pending-staff :people="$pendingSales" :count="$pendingSalesCount" />
-        <section class="wc-staff-card wc-qr-card"><div><h2>QR đại lý</h2><p>Mời khách hàng vào cộng đồng qua mã QR của đại lý.</p><div class="wc-qr-actions"><a class="wc-staff-button" href="{{ route('dealer.standee') }}">Tải standee A4 (PDF)</a><a href="{{ route('dealers.show', $dealer->id) }}">Xem hồ sơ đại lý →</a></div></div><a href="{{ route('dealers.qr', [$dealer->id, 'download' => 1]) }}"><img src="{{ route('dealers.qr', $dealer->id) }}" alt="Mã QR đăng ký tại {{ $dealer->name }}" width="104" height="104"><span>Tải QR PNG</span></a></section>
+        <section class="wc-staff-card wc-qr-card">
+            <div>
+                <h2>QR đại lý</h2>
+                <p>Mời khách hàng vào cộng đồng qua mã QR của đại lý.</p>
+                <div class="wc-qr-actions">
+                    <a class="wc-staff-button" href="{{ route('dealer.standee') }}" title="A4 · 210 × 297 mm">Tải standee A4 (PDF)</a>
+                    <x-dealer-standee-sizes download-route="dealer.standee" />
+                    <a href="{{ route('dealers.show', $dealer->id) }}">Xem hồ sơ đại lý →</a>
+                </div>
+            </div>
+            <a href="{{ route('dealers.qr', [$dealer->id, 'download' => 1]) }}"><img src="{{ route('dealers.qr', $dealer->id) }}" alt="Mã QR đăng ký tại {{ $dealer->name }}" width="104" height="104"><span>Tải QR PNG</span></a>
+        </section>
     </div>
     <section class="wc-staff-card wc-staff-history"><header><h2>Thành tích đã công bố</h2></header>@forelse ($awards as $winner)<p>{{ \App\Services\CompetitionTime::local($winner->award->period_start)->format('d/m/Y') }} · Hạng {{ $winner->rank }} · {{ number_format($winner->score) }} điểm</p>@empty<p>Chưa có thành tích được công bố.</p>@endforelse<a href="{{ route('dealer.awards.index') }}">Xem lịch sử →</a></section>
 </x-competition.account-layout>

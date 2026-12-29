@@ -24,7 +24,7 @@
                 <p>Bước 2/2 · Phần 1/2 · khoảng 1 phút, miễn phí</p>
                 <small class="dr-privacy"><x-dealer-registration.icon name="lock" :size="16" />Chỉ dùng để xác nhận chủ xe, không công khai</small>
             </div>
-            <form method="{{ $preview ? 'dialog' : 'POST' }}" @unless ($preview) action="{{ route('dealers.registrations.step-one', $dealer->slug) }}" @endunless class="dr-step-one-fields" data-step-one data-ui-form novalidate>
+            <form method="{{ $preview ? 'dialog' : 'POST' }}" @unless ($preview) action="{{ route('dealers.registrations.step-one', $dealer->slug) }}" @endunless class="dr-step-one-fields" data-step-one data-ui-form data-ga4-form="customer_contact" novalidate>
                 @unless ($preview) @csrf @endunless
                 <div hidden aria-hidden="true"><label for="dr-website">Website</label><input id="dr-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
                 <div class="dr-field-row">

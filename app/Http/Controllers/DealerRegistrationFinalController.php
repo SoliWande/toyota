@@ -74,13 +74,13 @@ final class DealerRegistrationFinalController extends Controller
             return $this->back($slug);
         }
         try {
-            $intake->locked(function () use ($request, $dealer, $draftId, $drafts, $receipts, $directory, $validator) {
+            $created = $intake->locked(function () use ($request, $dealer, $draftId, $drafts, $receipts, $directory, $validator): bool {
                 // Mutex precedes Dealer lock everywhere new final intake touches both.
                 $active = Dealer::whereKey($dealer->id)->where('is_active', true)->lockForUpdate()->first();
                 abort_unless($active, 404);
                 // Locking read avoids a stale repeatable-read snapshot after another request commits.
                 if (DB::table('dealer_registration_receipts')->where('draft_key', $receipts->key($request, $dealer, $draftId))->lockForUpdate()->exists()) {
-                    return;
+                    return false;
                 }
                 $current = $drafts->read($request, $active);
                 if (! ($current['complete'] ?? false) || ($current['id'] ?? null) !== $draftId) {
@@ -105,6 +105,8 @@ final class DealerRegistrationFinalController extends Controller
                     'submission_id' => $submission->id, 'confirmation' => Crypt::encryptString(json_encode($confirmation, JSON_THROW_ON_ERROR)),
                     'expires_at' => now()->addDay(), 'created_at' => now(),
                 ]);
+
+                return true;
             });
         } catch (ValidationException $error) {
             $draft['step_two']['errors'] = $error->errors();
@@ -123,7 +125,12 @@ final class DealerRegistrationFinalController extends Controller
             }
         });
 
-        return $this->success($slug);
+        $response = $this->success($slug);
+        if ($created) {
+            $response->with('ga4_customer_registered', $slug);
+        }
+
+        return $response;
     }
 
     private function saveState(Request $request, Dealer $dealer, array $draft, DealerRegistrationDraft $drafts, SubmissionIntake $intake): void

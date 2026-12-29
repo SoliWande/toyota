@@ -42,7 +42,8 @@
                     <hr>
                     <h3>MÃ QR VÀ STANDEE</h3>
                     <button type="button" class="dc-copy" data-dc-copy="{{ $profileUrl }}"><img src="{{ asset('admin/icons/c04-link.png') }}" width="16" height="16" alt=""><span>…/{{ $selected->slug }}/</span><img src="{{ asset('admin/icons/c04-copy.png') }}" width="16" height="16" alt=""></button>
-                    <div class="dc-downloads">@foreach (['png' => 'QR (PNG)', 'pdf' => 'Standee (PDF)'] as $format => $label)<x-admin.button variant="secondary" size="38" :href="route('admin.dealers.download', [$selected, $format])" data-dc-download :data-dc-toast="($format === 'png' ? 'Đang tải QR ' : 'Đang tải standee ').$selected->name.($format === 'png' ? ' (PNG)' : ' (PDF)')"><img src="{{ asset('admin/icons/c04-download.png') }}" width="16" height="16" alt="">{{ $label }}</x-admin.button>@endforeach</div>
+                    <div class="dc-downloads">@foreach (['png' => 'QR (PNG)', 'pdf' => 'Standee A4 (PDF)'] as $format => $label)<x-admin.button variant="secondary" size="38" :href="route('admin.dealers.download', [$selected, $format])" :title="$format === 'pdf' ? 'A4 · 210 × 297 mm' : null" data-dc-download :data-dc-toast="($format === 'png' ? 'Đang tải QR ' : 'Đang tải standee ').$selected->name.($format === 'png' ? ' (PNG)' : ' (PDF)')"><img src="{{ asset('admin/icons/c04-download.png') }}" width="16" height="16" alt="">{{ $label }}</x-admin.button>@endforeach</div>
+                    <x-dealer-standee-sizes download-route="admin.dealers.download" :parameters="[$selected, 'pdf']" :admin="true" />
                     @if ($selected->is_active)<div class="dc-deactivate"><div><strong>Ngừng tham gia chương trình</strong><p>Điểm cũ vẫn giữ.</p></div><x-admin.button variant="danger-outline" size="38" data-dc-open="dc-stop">Ngừng tham gia</x-admin.button></div>@endif
                 </aside>
             @endif

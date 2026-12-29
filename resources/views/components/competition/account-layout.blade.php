@@ -2,6 +2,7 @@
 <!doctype html>
 <html lang="vi"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+    <x-public.analytics />
     <title>{{ $title }} · Toyota Veloz &amp; Hilux</title>
     <link rel="stylesheet" href="{{ asset('dealer-registration/lookup-fonts.css') }}">
     @vite(['resources/css/competition.css', 'resources/css/login.css', 'resources/css/account.css', 'resources/js/competition.js', 'resources/js/account.js'])

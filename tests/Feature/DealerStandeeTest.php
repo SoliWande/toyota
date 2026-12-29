@@ -6,6 +6,9 @@ use App\Models\Dealer;
 use App\Models\User;
 use App\Services\DealerProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestDatabase;
 use Tests\TestCase;
 
@@ -98,5 +101,79 @@ class DealerStandeeTest extends TestCase
             User::factory()->dealer()->create(['status' => 'rejected'])] as $user) {
             $this->actingAs($user)->getJson(route('dealer.standee'))->assertForbidden();
         }
+    }
+
+    public function test_unavailable_sizes_display_pending_status_and_reject_direct_downloads(): void
+    {
+        $manager = User::factory()->dealer()->create();
+        $admin = User::factory()->admin()->create();
+        $dealer = $manager->dealer;
+        $html = Blade::render('<x-dealer-standee-sizes download-route="dealer.standee" />');
+        foreach (['A3 297 × 420 mm', 'Standee 600 × 1600 mm', 'Standee 800 × 1800 mm'] as $label) {
+            $this->assertStringContainsString($label.' · Chờ cập nhật mẫu', $html);
+        }
+        $this->assertStringNotContainsString('href=', $html);
+
+        foreach (['a3', '600x1600', '800x1800'] as $size) {
+            $this->actingAs($manager)->getJson(route('dealer.standee', ['size' => $size]))
+                ->assertConflict()->assertJsonPath('message', 'Chờ cập nhật mẫu in.');
+            $this->actingAs($admin)->getJson(route('admin.dealers.download', [$dealer, 'pdf', 'size' => $size]))
+                ->assertConflict()->assertJsonPath('message', 'Chờ cập nhật mẫu in.');
+        }
+        $this->actingAs($manager)->getJson(route('dealer.standee', ['size' => 'a2']))->assertUnprocessable();
+        $this->getJson(route('dealer.standee', ['size' => ['a4']]))->assertUnprocessable();
+    }
+
+    public static function largeFormats(): array
+    {
+        return [
+            'A3' => ['a3', 3564, 5040, '841.890 1190.551'],
+            '600 × 1600 mm' => ['600x1600', 3600, 9600, '1700.787 4535.433'],
+            '800 × 1800 mm' => ['800x1800', 4800, 10800, '2267.717 5102.362'],
+        ];
+    }
+
+    #[DataProvider('largeFormats')]
+    public function test_configured_print_template_exports_correct_page_and_vector_qr(string $size, int $width, int $height, string $mediaBox): void
+    {
+        $manager = User::factory()->dealer()->create();
+        $dealer = $manager->dealer;
+        $dealer->update(['name' => 'Toyota Đại lý thử nghiệm']);
+        $url = app(DealerProfile::class)->url($dealer);
+        $filename = 'fixture-'.bin2hex(random_bytes(8)).'.jpg';
+        $path = resource_path('standee/templates/'.$filename);
+        File::ensureDirectoryExists(dirname($path));
+        config(['dealer-standee.templates.'.$size => [
+            'background' => $filename,
+            'qr' => [30, 40, 70, 70],
+            'dealer_name' => [30, 20, 220, 16, 24],
+            'registration_url' => [30, 115, 220, 16, 14],
+        ]]);
+
+        try {
+            $this->writeBackground($path, 297, 420);
+            $endpoint = route('dealer.standee', ['size' => $size]);
+            $this->actingAs($manager)->getJson($endpoint)->assertConflict();
+            $this->writeBackground($path, $width, $height);
+            $pdf = $this->get($endpoint)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('Content-Disposition', 'attachment; filename="dealer-'.$dealer->id.'-standee-'.$size.'.pdf"')
+                ->getContent();
+            $this->assertStringContainsString('/MediaBox [0 0 '.$mediaBox.']', $pdf);
+            $this->assertStringContainsString('/URI <'.bin2hex($url).'>', $pdf);
+            $this->assertStringContainsString('/Width '.$width.' /Height '.$height.' /ColorSpace /DeviceRGB', $pdf);
+            $this->assertStringContainsString('/Filter /DCTDecode', $pdf);
+            $this->assertGreaterThan(100, substr_count($pdf, " 1 1 re\n"));
+            $this->assertSame(3, substr_count($pdf, '/Subtype /Image'));
+            $this->assertStringContainsString('size='.$size, Blade::render('<x-dealer-standee-sizes download-route="dealer.standee" />'));
+        } finally {
+            File::delete($path);
+        }
+    }
+
+    private function writeBackground(string $path, int $width, int $height): void
+    {
+        $image = imagecreate($width, $height);
+        imagecolorallocate($image, 230, 235, 240);
+        $this->assertTrue(imagejpeg($image, $path));
     }
 }
