@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Database\Seeders\DealerRegistrationPhase2aDemoSeeder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -14,9 +15,14 @@ class DemoDataGuard
     {
         $users = DB::table('users')->where(fn ($q) => $q
             ->where('email', 'like', 'toyota.realistic.v1.%@example.com')
-            ->orWhere('email', 'like', 'demo.sales.%@example.test'));
+            ->orWhere('email', 'like', 'demo.sales.%@example.test')
+            ->orWhereIn('email', ['demo.admin@example.test', 'phase2a.admin@example.test',
+                'phase2a.dealer@example.test', 'phase2a.sales@example.test']));
         $submissions = DB::table('customer_submissions')->where(fn ($q) => $q
-            ->where('notes', ToyotaRealisticDemo::TAG)->orWhere('license_plate', 'like', 'DEMO-V1-%')
+            ->whereIn('notes', [ToyotaRealisticDemo::TAG, DealerRegistrationPhase2aDemoSeeder::TAG,
+                '[DEMO] Dữ liệu giả để kiểm tra giao diện, không phải khách hàng thật.'])
+            ->orWhere('license_plate', 'like', 'DEMO-V1-%')
+            ->orWhere('license_plate', 'like', 'DEMO-P2A-%')
             ->orWhere('facebook_url_normalized', 'like', 'https://www.facebook.com/toyota.demo.synthetic.v1.%'));
         $awards = DB::table('awards')->where('title', 'like', '[DEMO]%');
 

@@ -2,16 +2,20 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DemoAccountAudit;
 use App\Services\DemoCleanup;
 use App\Services\DemoCleanupBackup;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use LogicException;
 
 class CleanupToyotaDemo extends Command
 {
     protected $signature = 'toyota:cleanup-demo
         {--dry-run : Read-only audit (also the default)}
+        {--details : In dry-run, list verified and review-only record IDs without personal data}
+        {--check-seeder-passwords : With --details, compare accounts with configured seeder passwords without printing credentials}
         {--backup : Create a full private dump and authenticated receipt; never delete}
         {--execute : Delete only verified manifest records in one transaction}
         {--plan= : Exact plan_hash from dry-run}
@@ -27,6 +31,10 @@ class CleanupToyotaDemo extends Command
         try {
             if (count(array_filter([$this->option('dry-run'), $this->option('backup'), $this->option('execute')])) > 1) {
                 throw new LogicException('Choose only dry-run, backup or execute.');
+            }
+            if (($this->option('details') && ($this->option('backup') || $this->option('execute')))
+                || ($this->option('check-seeder-passwords') && ! $this->option('details'))) {
+                throw new LogicException('Use --details only in dry-run and include it when checking seeder passwords.');
             }
             if ($this->option('execute')) {
                 $database = DB::connection()->getDatabaseName();
@@ -47,7 +55,10 @@ class CleanupToyotaDemo extends Command
 
                 return self::SUCCESS;
             }
-            unset($plan['ids']); // Never print the manifest, secrets, encrypted payloads or customer data.
+            if ($this->option('details') && isset($plan['ids'])) {
+                $plan['details'] = app(DemoAccountAudit::class)->details($plan, $this->option('check-seeder-passwords'));
+            }
+            unset($plan['ids']); // Only the explicitly selected, redacted detail fields may disclose IDs.
             $plan['mode'] = 'dry-run';
             $this->line(json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -57,7 +68,7 @@ class CleanupToyotaDemo extends Command
 
             return self::FAILURE;
         } catch (\Throwable $exception) {
-            report($exception);
+            Log::error('Toyota demo cleanup aborted.', ['exception_type' => $exception::class]);
             $this->error('Cleanup aborted. No automatic repair or retry; inspect private operator logs and transaction outcome.');
 
             return self::FAILURE;

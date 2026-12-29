@@ -9,8 +9,8 @@ use App\Services\DealerDirectoryProvinces;
 use App\Services\DealerProfile;
 use App\Services\DealerRegistrationDraft;
 use App\Services\DealerSharingMetadata;
+use App\Services\DemoSubmissionScope;
 use App\Services\LeaderboardService;
-use App\Services\ToyotaRealisticDemo;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,8 +116,8 @@ class PublicDealerController extends Controller
         $standing = null;
         $dealerOwnerCount = null;
         try {
-            // Verify first, including when demo installation/metrics flags are disabled.
-            $ownedSubmissionIds = app(ToyotaRealisticDemo::class)->ownedSubmissionIds();
+            // Authenticate retirement or the existing ownership proof before querying scores.
+            $ownedSubmissionIds = app(DemoSubmissionScope::class)->ownedSubmissionIds();
             $standing = DB::query()->fromSub($leaderboard->dealers(LeaderboardPeriod::AllTime), 'standing')->where('id', $dealer->id)->first();
             // D01 keeps the existing approved count and historical Dealer attribution.
             $dealerOwnerCount = (int) ($leaderboard->dealerScores()->where('dealers.id', $dealer->id)

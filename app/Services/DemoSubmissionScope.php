@@ -9,9 +9,7 @@ final class DemoSubmissionScope
 {
     public function apply($query, string $idColumn = 'customer_submissions.id'): mixed
     {
-        if (config('realistic_demo.retired') || app(ResetDemoRetirement::class)->isPresent()) {
-            app(DemoDataGuard::class)->assertRetired();
-
+        if ($this->assertRetiredIfConfigured()) {
             return $query;
         }
         if (config('realistic_demo.include_in_metrics')) {
@@ -27,5 +25,22 @@ final class DemoSubmissionScope
         $ids = app(ToyotaRealisticDemo::class)->ownedSubmissionIds();
 
         return $ids === [] ? $query : $query->whereNotIn($idColumn, $ids);
+    }
+
+    /** For counts that must exclude demo data even in demo metrics mode. */
+    public function ownedSubmissionIds(): array
+    {
+        return $this->assertRetiredIfConfigured() ? [] : app(ToyotaRealisticDemo::class)->ownedSubmissionIds();
+    }
+
+    private function assertRetiredIfConfigured(): bool
+    {
+        if (! config('realistic_demo.retired') && ! app(ResetDemoRetirement::class)->isPresent()) {
+            return false;
+        }
+
+        app(DemoDataGuard::class)->assertRetired();
+
+        return true;
     }
 }

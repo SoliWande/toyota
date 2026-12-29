@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
@@ -122,6 +123,59 @@ class DemoCleanupTest extends TestCase
         $this->assertSame($before, app(DemoCleanup::class)->snapshots());
         $this->assertSame(1, Artisan::call('toyota:cleanup-demo', ['--execute' => true]));
         $this->assertSame($before, app(DemoCleanup::class)->snapshots());
+    }
+
+    public function test_opt_in_details_reports_only_ids_and_keeps_password_matches_and_names_outside_the_cleanup(): void
+    {
+        [$demoAdmin, $demoSales, $submissionIds] = $this->install();
+        $password = Str::random(32);
+        config(['development.admin.password' => null, 'development.demo_password' => $password, 'realistic_demo.password' => null]);
+        $account = User::factory()->admin()->create(['name' => 'Toyota Test Office', 'password' => $password]);
+        $plan = app(DemoCleanup::class)->audit();
+
+        $this->assertSame(0, Artisan::call('toyota:cleanup-demo', ['--details' => true, '--check-seeder-passwords' => true]));
+        $output = Artisan::output();
+        $report = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
+        $details = $report['details'];
+        $this->assertSame($plan['plan_hash'], $report['plan_hash']);
+        $this->assertSame($plan['tables'], app(DemoCleanup::class)->audit()['tables']);
+        $this->assertContains($demoAdmin->id, array_column($details['verified']['accounts']['records'], 'id'));
+        $this->assertContains($demoSales->id, array_column($details['verified']['accounts']['records'], 'id'));
+        $this->assertSame($submissionIds, $details['verified']['customer_submissions']['records']);
+        $this->assertContains($account->id, $details['review_only']['remaining_active_admin_ids_to_confirm']);
+        $this->assertContains([
+            'id' => $account->id, 'role' => 'admin', 'status' => 'active',
+            'reasons' => ['demo_or_test_name', 'configured_seeder_password_match'],
+            'password_matches' => ['development_demo'],
+        ], $details['review_only']['accounts']['records']);
+        $this->assertSame(['development_admin', 'realistic_demo'], $details['seeder_password_check']['missing_sources']);
+        foreach ([$password, $account->password, $account->name, $account->email] as $private) {
+            $this->assertStringNotContainsString($private, $output);
+        }
+        $this->assertSame(1, Artisan::call('toyota:cleanup-demo', ['--backup' => true, '--details' => true]));
+        $this->assertSame(1, Artisan::call('toyota:cleanup-demo', ['--check-seeder-passwords' => true]));
+
+        [$plan, $backup] = $this->backup();
+        $this->execute($plan, $backup);
+        $this->assertSame('active', $account->fresh()->status->value);
+    }
+
+    public function test_legacy_seeder_indicators_are_reported_as_unverified_and_block_cleanup(): void
+    {
+        $legacy = User::factory()->admin()->create(['email' => 'phase2a.admin@example.test']);
+        $customer = CustomerSubmission::factory()->create(['license_plate' => 'DEMO-P2A-001']);
+        $award = AwardWinner::factory()->create()->award;
+        $award->update(['title' => '[DEMO] Legacy award']);
+
+        $this->assertSame(1, Artisan::call('toyota:cleanup-demo', ['--details' => true]));
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $details = $report['details'];
+        $this->assertFalse($report['ownership_verified']);
+        $this->assertSame(0, $details['verified']['accounts']['count']);
+        $this->assertContains($legacy->id, array_column($details['review_only']['accounts']['records'], 'id'));
+        $this->assertSame([$customer->id], $details['review_only']['customer_submissions']['records']);
+        $this->assertSame([$award->id], $details['review_only']['awards']['records']);
+        $this->assertSame(0, $details['seeder_password_check']['accounts_checked']);
     }
 
     public function test_execute_command_preserves_real_admin_customers_and_all_dealer_fields(): void
@@ -273,7 +327,7 @@ class DemoCleanupTest extends TestCase
         $this->get(route('leaderboard'))->assertOk()->assertViewHas('dealers', fn ($rows) => $rows->total() === 0);
         $this->get(route('awards.index'))->assertOk()->assertSee('Chưa có kết quả vinh danh được công bố.');
         $this->get(route('dealers.index'))->assertOk();
-        $this->get(route('dealers.profile', $dealer->slug))->assertOk();
+        $this->get(route('dealers.profile', $dealer->slug))->assertOk()->assertViewHas('dealerOwnerCount', 0);
         $this->post(route('dealers.registrations.step-one', $dealer->slug), ['customer_name' => 'REAL_FLOW_SYNTHETIC_TEST',
             'phone' => '0990000011', 'vehicle_description' => 'FJ'])->assertRedirect(route('dealers.registrations.step-two', $dealer->slug));
         $draft = $this->get(route('dealers.registrations.step-two', $dealer->slug))->assertOk()->viewData('draftId');
@@ -294,6 +348,7 @@ class DemoCleanupTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('approved', $record->fresh()->status->value);
         $this->assertSame(1, (int) app(LeaderboardService::class)->dealerScores()->first()->score);
+        $this->get(route('dealers.profile', $dealer->slug))->assertOk()->assertViewHas('dealerOwnerCount', 1);
         $this->assertSame($directory, DB::table('dealers')->orderBy('id')->get()->toJson());
         $this->assertNotNull($realAdmin->fresh());
     }
